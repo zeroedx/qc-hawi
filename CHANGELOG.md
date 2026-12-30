@@ -1,20 +1,11 @@
 # 更新日志
 
 ## 2.0
-
-- 模块更名为 QC-Hawi，作者添加 zeroedx，版本号升级到 2.0。
-- WebUI 改用 MIUIX 风格界面，移除深色/亮色主题切换与 English 语言切换，固定为中文浅色界面。
-- WebUI 标题与说明同步为 QC-Hawi。
-- 模块 ID 改为 `qchawi`，模块简介改为「Hawi平台(骁龙8e6/8ee6)伪回锁模块」。
-- WebUI 去除点击时的整块蓝色高亮，仅保留按钮按下的缩放反馈。
-
-## 1.1.29
-
 - 启动链改为 qc-hawi 内存补丁方案：修补后的 UefiSecApp 指向 `qmcs:\EFI\Boot\BootMenu.efi`，BootMenu 静默等待 1 秒并加载 `qmcs:\efisp\MemPatchDrv.efi`，随后返回 `EFI_WARN_STALE_DATA`，由原厂 `android_esp` 中的 LinuxLoader 直接启动。
 - MemPatchDrv 在内存中修补原厂 LinuxLoader 的 AVB 校验与锁状态上报；不再修补或替换 `persist/efisp/boot.efi`，修复替换原厂加载器导致 QTVM/TrustedVM 认证失败、人脸不可用以及发热重启循环的问题。
 - 开机按住音量下时，BootMenu 在加载驻留驱动后进入原 `bds.efi` 菜单与 Superfastboot；`persist/efisp/boot.efi` 改为从目标槽 `android_esp` 提取的原厂 LinuxLoader。
-- 修补另一槽位时沿用当前槽已修补的 UefiSecApp：不再修补目标槽自己的 TA，而是把当前槽的修补结果写入目标槽；当前槽仍是原厂或旧版入口时先同步迁移。
-- 构建只产出 `magisk_module.zip`。
+- 修补另一槽位时沿用当前槽已修补的 UefiSecApp：不再修补目标槽自己的 TA，而是把当前槽的修补结果写入目标槽；当前槽仍是原厂或旧版入口时先同步迁移
+
 
 ## 1.1.28
 
