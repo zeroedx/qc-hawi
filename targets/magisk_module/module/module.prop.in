@@ -1,6 +1,6 @@
 id=gbl_root_hawi
-name=伪回锁
+name=QC-Hawi
 version=@VERSION@
 versionCode=@VERSION_CODE@
-author=zaomi
+author=zaomi, zeroedx
 description=修补 UefiSecApp 指向 BootMenu.efi，部署 MemPatchDrv 内存补丁与原厂 LinuxLoader 启动链

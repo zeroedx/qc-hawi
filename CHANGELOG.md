@@ -1,5 +1,11 @@
 # 更新日志
 
+## 2.0
+
+- 模块更名为 QC-Hawi，作者添加 zeroedx，版本号升级到 2.0。
+- WebUI 改用 MIUIX 风格界面，移除深色/亮色主题切换与 English 语言切换，固定为中文浅色界面。
+- WebUI 标题与说明同步为 QC-Hawi。
+
 ## 1.1.29
 
 - 启动链改为 qc-hawi 内存补丁方案：修补后的 UefiSecApp 指向 `qmcs:\EFI\Boot\BootMenu.efi`，BootMenu 静默等待 1 秒并加载 `qmcs:\efisp\MemPatchDrv.efi`，随后返回 `EFI_WARN_STALE_DATA`，由原厂 `android_esp` 中的 LinuxLoader 直接启动。

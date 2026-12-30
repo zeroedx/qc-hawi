@@ -3,874 +3,431 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title id="pageTitle">伪回锁 - Hawi</title>
-  <style id="lightThemeStyle">
+  <title>QC-Hawi - 伪回锁</title>
+  <style>
 :root {
   color-scheme: light;
-  --bg-top: #f7efe2;
-  --bg-bottom: #e8dcc9;
-  --surface: rgba(31, 23, 18, 0.88);
-  --surface-soft: rgba(255, 248, 240, 0.8);
-  --surface-border: rgba(255, 255, 255, 0.14);
-  --text-main: #f8f2ea;
-  --text-dim: rgba(248, 242, 234, 0.72);
-  --ink: #1b140f;
-  --accent: #ff7a00;
-  --accent-strong: #ff5600;
-  --accent-soft: rgba(255, 122, 0, 0.18);
-  --danger: #d9422b;
-  --success: #25874b;
-  --shadow: 0 24px 80px rgba(31, 23, 18, 0.18);
-  --radius-xl: 28px;
-  --radius-lg: 22px;
-  --radius-md: 16px;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-secondary: #f7f7f8;
+  --surface-pressed: #ededf0;
+  --text: #1a1a1a;
+  --text-secondary: rgba(26, 26, 26, 0.56);
+  --text-tertiary: rgba(26, 26, 26, 0.36);
+  --accent: #3482ff;
+  --accent-pressed: #2a6ee0;
+  --accent-soft: rgba(52, 130, 255, 0.12);
+  --success: #23a55a;
+  --success-soft: rgba(35, 165, 90, 0.12);
+  --warning: #e37a00;
+  --warning-soft: rgba(227, 122, 0, 0.12);
+  --danger: #e5484d;
+  --danger-soft: rgba(229, 72, 77, 0.12);
+  --divider: rgba(0, 0, 0, 0.07);
+  --radius-card: 22px;
+  --radius-control: 14px;
+  --radius-pill: 999px;
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.03);
+  --font: system-ui, -apple-system, "MiSans", "PingFang SC", "Noto Sans SC", "Source Han Sans SC", sans-serif;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
-  min-height: 100vh;
-
-  color: var(--ink);
-  background:
-    radial-gradient(circle at top left, rgba(255, 122, 0, 0.22), transparent 28%),
-    radial-gradient(circle at right, rgba(56, 120, 255, 0.14), transparent 30%),
-    linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+  padding: 0;
 }
 
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background-image: linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-  background-size: 24px 24px;
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.12), transparent 75%);
+body {
+  min-height: 100vh;
+  color: var(--text);
+  background: var(--bg);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 .page-shell {
-  position: relative;
-  max-width: 1180px;
+  max-width: 760px;
   margin: 0 auto;
-  padding: 28px 18px 36px;
+  padding: 24px 16px 40px;
 }
 
-.hero-card,
-.panel,
-.modal-card {
-  backdrop-filter: blur(18px);
-  box-shadow: var(--shadow);
-}
-
-.hero-card {
+.page-header {
   display: flex;
   justify-content: space-between;
+  align-items: flex-start;
   gap: 16px;
-  padding: 28px;
-  border-radius: var(--radius-xl);
-  background: linear-gradient(145deg, rgba(29, 21, 17, 0.94), rgba(57, 38, 28, 0.88));
-  color: var(--text-main);
-  border: 1px solid var(--surface-border);
+  padding: 8px 4px 20px;
 }
 
 .eyebrow {
-  margin: 0 0 8px;
-
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-
-  color: rgba(255, 255, 255, 0.56);
+  color: var(--text-tertiary);
 }
 
-.hero-card h1,
-.panel h2,
-.modal-card h2 {
+.page-title {
   margin: 0;
-
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
 .hero-copy {
-  max-width: 720px;
-  margin: 14px 0 0;
-  color: var(--text-dim);
-
+  max-width: 620px;
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-secondary);
 }
 
 .hero-meta {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 10px;
-}
-
-.language-button {
-  min-height: 36px;
-  padding: 0 14px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-height: 38px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--text-main);
-
-}
-
-.chip-warn {
-  background: rgba(255, 122, 0, 0.2);
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-secondary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .chip-success {
-  background: rgba(37, 135, 75, 0.22);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.chip-warn {
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 
 .chip-danger {
-  background: rgba(217, 66, 43, 0.22);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .grid-layout {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 18px;
-  margin-top: 18px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
 }
 
 .panel {
-  padding: 22px;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, rgba(255, 250, 245, 0.72), rgba(255, 248, 240, 0.92));
-  border: 1px solid rgba(80, 55, 34, 0.08);
-}
-
-.stats-panel {
-  grid-column: span 5;
-}
-
-.map-panel,
-.log-panel {
-  grid-column: span 7;
-}
-
-.log-panel {
-  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 20px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  animation: rise-in 0.4s ease-out;
 }
 
 .panel-heading {
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 16px;
+}
+
+.panel-heading h2,
+.modal-card h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .caption {
-  color: rgba(27, 20, 15, 0.58);
-
+  font-size: 12px;
+  color: var(--text-tertiary);
 }
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.stat-card {
-  padding: 16px;
-  border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.56);
-  border: 1px solid rgba(80, 55, 34, 0.08);
-}
-
-.accent-card {
-  background: linear-gradient(135deg, rgba(255, 122, 0, 0.14), rgba(255, 86, 0, 0.1));
-}
-
-.stat-label {
-  display: block;
-  color: rgba(27, 20, 15, 0.58);
-
-  margin-bottom: 8px;
-}
-
-.stat-value {
-  display: block;
-
-  color: #20160f;
-}
-
-.action-strip {
-  display: flex;
-  gap: 12px;
-  margin-top: 18px;
-}
-
-.option-check {
-  display: flex;
-  align-items: center;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
-  margin-top: 12px;
-  color: #2b1f17;
-
-}
-
-.option-check input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--accent-strong);
-}
-
-button {
-  border: 0;
-  cursor: pointer;
-  transition: transform 0.18s ease, opacity 0.18s ease, background 0.18s ease;
-
-}
-
-button:hover:not(:disabled) {
-  transform: translateY(-1px);
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.52;
-}
-
-.primary-button,
-.ghost-button {
-  min-height: 46px;
-  padding: 0 18px;
-  border-radius: 14px;
-
-}
-
-.primary-button {
-  color: #fff8f1;
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-}
-
-.ghost-button {
-  color: #2b1f17;
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(80, 55, 34, 0.1);
-}
-
-.warning-copy {
-  margin: 16px 0 0;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: rgba(217, 66, 43, 0.08);
-  color: #6e2419;
-
-}
-
-.table-wrap {
-  overflow: auto;
-  border-radius: 16px;
-  border: 1px solid rgba(80, 55, 34, 0.08);
-  background: rgba(255, 255, 255, 0.58);
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 14px 16px;
-  text-align: left;
-  border-bottom: 1px solid rgba(80, 55, 34, 0.08);
-  vertical-align: top;
-}
-
-th {
-
-  color: rgba(27, 20, 15, 0.58);
-}
-
-tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.status-pill {
-  display: inline-flex;
-  padding: 6px 10px;
-  border-radius: 999px;
-
-  background: rgba(255, 122, 0, 0.16);
-  color: #7b3d00;
-}
-
-.status-pill.ok {
-  background: rgba(37, 135, 75, 0.14);
-  color: #1c6137;
-}
-
-.status-pill.bad {
-  background: rgba(217, 66, 43, 0.14);
-  color: #8a291a;
-}
-
-.empty-row {
-  text-align: center;
-  color: rgba(27, 20, 15, 0.56);
-}
-
-#logOutput {
-  min-height: 340px;
-  margin: 0;
-  padding: 18px;
-  overflow: auto;
-  border-radius: 16px;
-  background: #19120e;
-  color: #ecd9c7;
-
-}
-
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-  background: rgba(18, 14, 11, 0.54);
-  z-index: 20;
-}
-
-.modal-backdrop.hidden {
-  display: none;
-}
-
-.modal-card {
-  width: min(100%, 480px);
-  padding: 24px;
-  border-radius: 24px;
-  background: linear-gradient(180deg, rgba(255, 249, 243, 0.98), rgba(253, 241, 229, 0.94));
-  border: 1px solid rgba(80, 55, 34, 0.08);
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 20px;
-}
-
-@media (max-width: 900px) {
-  .hero-card,
-  .panel-heading,
-  .action-strip {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .hero-meta {
-    align-items: flex-start;
-  }
-
-  .stats-panel,
-  .map-panel,
-  .log-panel {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 640px) {
-  .page-shell {
-    padding: 16px 12px 28px;
-  }
-
-  .hero-card,
-  .panel,
-  .modal-card {
-    padding: 18px;
-  }
-
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
-
-  th,
-  td {
-    padding: 12px;
-  }
-}
-
-.hero-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.theme-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-width: 96px;
-}
-
-.theme-button svg {
-  width: 17px;
-  height: 17px;
-  flex-shrink: 0;
-}
-
-.theme-icon-sun {
-  display: none;
-}
-
-.theme-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-</style>
-  <style id="darkThemeStyle" media="not all">
-:root {
-  color-scheme: light;
-  --bg: #f2f4f7;
-  --surface: #ffffff;
-  --surface-soft: #f7f8fa;
-  --surface-raised: #e9edf2;
-  --surface-hover: #e0e5ec;
-  --surface-border: #d8dee7;
-  --text-main: #1c2430;
-  --text-dim: #596575;
-  --accent: #225bb5;
-  --accent-strong: #1c4d9b;
-  --accent-soft: #e9f0fc;
-  --accent-border: #bdcfec;
-  --on-accent: #ffffff;
-  --warning-bg: #fff4e3;
-  --warning-text: #895500;
-  --success-bg: #e7f4ec;
-  --success-text: #266341;
-  --danger-bg: #fceceb;
-  --danger-text: #a03932;
-  --log-bg: #0d1117;
-  --log-text: #c7d2e0;
-  --backdrop: rgba(15, 20, 28, 0.58);
-  --shadow: 0 8px 28px rgba(25, 35, 50, 0.05);
-  --scrollbar: #9aa5b4;
-  --scrollbar-hover: #788596;
-  --radius-xl: 22px;
-  --radius-lg: 18px;
-  --radius-md: 12px;
-  scrollbar-color: var(--scrollbar) var(--surface-soft);
-  scrollbar-width: thin;
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #08090b;
-  --surface: #1b1e24;
-  --surface-soft: #252a33;
-  --surface-raised: #303744;
-  --surface-hover: #3b4554;
-  --surface-border: #414a59;
-  --text-main: #e6e8ec;
-  --text-dim: #9ca6b4;
-  --accent: #9dc1ff;
-  --accent-strong: #bdd5ff;
-  --accent-soft: #223650;
-  --accent-border: #4b6e9c;
-  --on-accent: #101d31;
-  --warning-bg: #241d12;
-  --warning-text: #e3bd7b;
-  --success-bg: #14261c;
-  --success-text: #8bd4a6;
-  --danger-bg: #2c191b;
-  --danger-text: #f3a1a5;
-  --log-bg: #090b0e;
-  --log-text: #bac5d4;
-  --backdrop: rgba(0, 0, 0, 0.78);
-  --shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
-  --scrollbar: #505966;
-  --scrollbar-hover: #707d8f;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--surface-soft);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--scrollbar);
-  border: 2px solid var(--surface-soft);
-  border-radius: 8px;
-}
-
-::-webkit-scrollbar-thumb:hover,
-::-webkit-scrollbar-thumb:active {
-  background: var(--scrollbar-hover);
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-
-  color: var(--text-main);
-  background: var(--bg);
-
-}
-
-.page-shell {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 28px 18px 36px;
-}
-
-.hero-card,
-.panel,
-.modal-card {
-  background: var(--surface);
-  border: 1px solid var(--surface-border);
-  box-shadow: var(--shadow);
-}
-
-.hero-card {
-  display: flex;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 26px;
-  border-radius: var(--radius-xl);
-}
-
-.eyebrow {
-  margin: 0 0 10px;
-
-  text-transform: uppercase;
-
-  color: var(--text-dim);
-}
-
-.hero-card h1,
-.panel h2,
-.modal-card h2 {
-  margin: 0;
-
-}
-
-.hero-copy {
-  max-width: 720px;
-  margin: 14px 0 0;
-  color: var(--text-dim);
-
-}
-
-.hero-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-.hero-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.hero-controls .ghost-button {
-  min-height: 42px;
-  padding: 0 14px;
-
-}
-
-.theme-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-width: 96px;
-}
-
-.theme-button svg {
-  width: 17px;
-  height: 17px;
-  flex-shrink: 0;
-}
-
-.theme-icon-sun,
-:root[data-theme="dark"] .theme-icon-moon {
-  display: none;
-}
-
-:root[data-theme="dark"] .theme-icon-sun {
-  display: block;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 34px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--surface-raised);
-  color: var(--text-main);
-
-}
-
-.chip-warn,
-.status-pill {
-  background: var(--warning-bg);
-  color: var(--warning-text);
-}
-
-.chip-success,
-.status-pill.ok {
-  background: var(--success-bg);
-  color: var(--success-text);
-}
-
-.chip-danger,
-.status-pill.bad {
-  background: var(--danger-bg);
-  color: var(--danger-text);
-}
-
-.grid-layout {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 18px;
-  margin-top: 18px;
-}
-
-.panel {
-  min-width: 0;
-  padding: 22px;
-  border-radius: var(--radius-lg);
-}
-
-.stats-panel {
-  grid-column: span 5;
-}
-
-.map-panel {
-  grid-column: span 7;
-}
-
-.log-panel {
-  grid-column: 1 / -1;
-}
-
-.panel-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.caption,
-.stat-label,
-th,
-.empty-row {
-  color: var(--text-dim);
-
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
 }
 
 .stat-card {
   min-width: 0;
-  padding: 16px;
-  border-radius: var(--radius-md);
-  background: var(--surface-soft);
-  border: 1px solid var(--surface-border);
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--surface-secondary);
 }
 
 .accent-card {
   background: var(--accent-soft);
-  border-color: var(--accent-border);
 }
 
+.accent-card .stat-label,
 .accent-card .stat-value {
   color: var(--accent);
 }
 
 .stat-label {
   display: block;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
 .stat-value {
   display: block;
-
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
   overflow-wrap: anywhere;
+}
+
+.stat-small {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .action-strip {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  margin-top: 18px;
-}
-
-.option-check {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 14px;
-
-  cursor: pointer;
-}
-
-.option-check input {
-  width: 18px;
-  height: 18px;
-  margin: 2px 0 0;
-  flex-shrink: 0;
-  accent-color: var(--accent);
-  cursor: pointer;
+  margin-top: 16px;
 }
 
 button {
   border: 0;
+  font: inherit;
   cursor: pointer;
-  transition: border-color 0.15s ease;
-
   touch-action: manipulation;
+  transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 button:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
-button:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
+  outline-offset: 2px;
 }
 
 .primary-button,
 .ghost-button {
-  min-height: 46px;
-  padding: 10px 16px;
-  border-radius: var(--radius-md);
-
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: var(--radius-control);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .primary-button {
-  color: var(--on-accent);
   background: var(--accent);
+  color: #ffffff;
 }
 
 .primary-button:hover:not(:disabled) {
-  background: var(--accent-strong);
+  background: var(--accent-pressed);
 }
 
 .ghost-button {
-  color: var(--text-main);
-  background: var(--surface-raised);
-  border: 1px solid var(--surface-border);
+  background: var(--surface-secondary);
+  color: var(--text);
 }
 
 .ghost-button:hover:not(:disabled) {
-  background: var(--surface-hover);
-  border-color: var(--text-dim);
+  background: var(--surface-pressed);
+}
+
+.panel-heading .ghost-button {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+}
+
+.option-list {
+  margin-top: 16px;
+  border-top: 1px solid var(--divider);
+}
+
+.option-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 2px;
+  border-bottom: 1px solid var(--divider);
+  cursor: pointer;
+}
+
+.option-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 4px;
+}
+
+.option-text {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.option-hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+input.switch {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 32px;
+  margin: 0;
+  border-radius: var(--radius-pill);
+  background: #e3e4e8;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+input.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  transition: transform 0.2s ease;
+}
+
+input.switch:checked {
+  background: var(--accent);
+}
+
+input.switch:checked::after {
+  transform: translateX(20px);
 }
 
 .warning-copy {
   margin: 16px 0 0;
-  padding: 14px 16px;
-  border-radius: var(--radius-md);
-  background: var(--warning-bg);
-  color: var(--warning-text);
-
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 13px;
+  line-height: 1.55;
 }
 
 .table-wrap {
-  overflow: auto;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--surface-border);
-  background: var(--surface-soft);
+  overflow-x: auto;
+  margin: 0 -4px;
+  border-radius: 14px;
 }
 
 table {
   width: 100%;
   min-width: 540px;
   border-collapse: collapse;
-
-}
-
-th,
-td {
-  padding: 14px 16px;
-  text-align: left;
-  border-bottom: 1px solid var(--surface-border);
-  vertical-align: top;
+  font-size: 14px;
 }
 
 th {
-
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-tertiary);
   white-space: nowrap;
 }
 
-tbody tr:last-child td {
-  border-bottom: 0;
+td {
+  padding: 12px;
+  border-top: 1px solid var(--divider);
+  vertical-align: top;
+}
+
+td.caption {
+  font-size: 12px;
+  color: var(--text-secondary);
+  word-break: break-all;
+}
+
+.empty-row {
+  padding: 24px 12px;
+  text-align: center;
+  color: var(--text-tertiary);
 }
 
 .status-pill {
   display: inline-flex;
-  padding: 5px 9px;
-  border-radius: 8px;
-
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-secondary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.empty-row {
-  text-align: center;
+.status-pill.ok {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 #logOutput {
-  min-height: 300px;
+  min-height: 280px;
+  max-height: 420px;
   margin: 0;
-  padding: 18px;
+  padding: 14px 16px;
   overflow: auto;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--surface-border);
-  background: var(--log-bg);
-  color: var(--log-text);
-
+  border: 1px solid var(--divider);
+  border-radius: 14px;
+  background: var(--surface-secondary);
+  color: #333333;
+  font-family: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 18px;
-  background: var(--backdrop);
   z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.35);
 }
 
 .modal-backdrop.hidden {
@@ -879,179 +436,45 @@ tbody tr:last-child td {
 
 .modal-card {
   width: min(100%, 480px);
-  max-height: calc(100dvh - 36px);
+  max-height: calc(100dvh - 32px);
   overflow: auto;
   padding: 24px;
-  border-radius: var(--radius-xl);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+  animation: sheet-in 0.22s ease-out;
 }
 
 .modal-card .eyebrow {
-  color: var(--danger-text);
+  color: var(--danger);
+}
+
+.modal-card h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.modal-card p {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-secondary);
 }
 
 .modal-actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 12px;
+  gap: 10px;
   margin-top: 20px;
 }
 
-@media (max-width: 900px) {
-  .hero-card,
-  .panel-heading {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .hero-meta {
-    align-items: flex-start;
-  }
-
-  .action-strip {
-    grid-template-columns: 1fr;
-  }
-
-  .stats-panel,
-  .map-panel,
-  .log-panel {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 640px) {
-  .page-shell {
-    padding: 16px 12px 28px;
-  }
-
-  .hero-card,
-  .panel,
-  .modal-card {
-    padding: 18px;
-  }
-
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
-
-  th,
-  td {
-    padding: 12px;
-  }
-}
-
-@media (forced-colors: active) {
-  :root {
-    scrollbar-color: auto;
-  }
-
-  button:focus-visible,
-  input:focus-visible {
-    outline-color: Highlight;
-  }
-}
-</style>
-
-  <style id="sharedStyle">
-body {
-  font-family: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", sans-serif;
-}
-
-.eyebrow {
-  letter-spacing: 0.18em;
-  font-size: 12px;
-}
-
-.hero-card h1,
-.panel h2,
-.modal-card h2 {
-  font-family: "Source Han Serif SC", "Noto Serif SC", serif;
-  font-weight: 700;
-}
-
-.hero-card h1 {
-  font-size: clamp(32px, 5vw, 48px);
-  line-height: 1.04;
-}
-
-.hero-copy {
-  line-height: 1.6;
-}
-
-.chip {
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.caption {
-  font-size: 13px;
-}
-
-.stat-label {
-  font-size: 13px;
-}
-
-.stat-value {
-  font-size: 28px;
-  line-height: 1.12;
-}
-
-.stat-small {
-  font-size: 18px;
-}
-
-.option-check {
-  font-size: 14px;
-}
-
-button {
-  font: inherit;
-}
-
-.primary-button,
-.ghost-button {
-  font-weight: 700;
-}
-
-.warning-copy {
-  line-height: 1.6;
-}
-
-th {
-  font-size: 13px;
-}
-
-.status-pill {
-  font-size: 12px;
-  font-weight: 700;
-}
-
-#logOutput {
-  font-family: "JetBrains Mono", "Cascadia Code", monospace;
-  font-size: 13px;
-  line-height: 1.58;
-}
-
-.modal-card p {
-  line-height: 1.6;
-}
-
-.hero-card {
-  animation: rise-in 0.45s ease-out;
-}
-
-.panel {
-  animation: rise-in 0.55s ease-out;
-}
-
-.theme-changing .hero-card,
-.theme-changing .panel {
-  animation: none;
+.modal-actions button {
+  flex: 1;
 }
 
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -1059,45 +482,65 @@ th {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hero-card,
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (min-width: 640px) {
+  .modal-backdrop {
+    align-items: center;
+  }
+}
+
+@media (max-width: 720px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .page-shell {
+    padding: 18px 12px 32px;
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hero-meta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
   .panel {
-    animation: none;
+    padding: 16px;
   }
 
-  button {
-    transition: none;
+  .action-strip {
+    grid-template-columns: minmax(0, 1fr);
   }
+}
 
-  button:active:not(:disabled) {
-    transform: none;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
   </style>
 <script>
 (() => {
-const themeQuery = window.matchMedia("(prefers-color-scheme: dark)");
-let themePreference = null;
-try {
-  const savedTheme = localStorage.getItem("blFlasherTheme");
-  if (savedTheme === "light" || savedTheme === "dark") themePreference = savedTheme;
-} catch {}
-
-function applyTheme(theme) {
-  const root = document.documentElement;
-  if (root.dataset.theme === theme) return;
-  const switching = Boolean(root.dataset.theme);
-  if (switching) root.classList.add("theme-changing");
-  root.dataset.theme = theme;
-  document.getElementById("lightThemeStyle").media = theme === "light" ? "all" : "not all";
-  document.getElementById("darkThemeStyle").media = theme === "dark" ? "all" : "not all";
-  if (switching) {
-    void root.offsetWidth;
-    root.classList.remove("theme-changing");
-  }
-}
-
-applyTheme(themePreference || (themeQuery.matches ? "dark" : "light"));
 document.addEventListener("DOMContentLoaded", () => {
 let callbackCounter = 0;
 
@@ -1139,7 +582,6 @@ function ksuModuleInfo() {
   return { moduleDir: "/data/adb/modules/gbl_root_hawi" };
 }
 
-
 const state = {
   confirmStep: 0,
   pendingAction: null,
@@ -1156,63 +598,28 @@ const state = {
   activeTaskScope: "",
   activeTaskSlot: "",
   completionNotifiedTaskId: "",
-  lang: "zh",
   compatibilityError: false
 };
 
 const i18n = {
   zh: {
-    pageTitle: "伪回锁 - Hawi",
-    ksuWebUI: "KernelSU Module WebUI",
     missingBridge: "缺少 WebUI 命令接口",
     invalidModuleInfo: "模块目录无效",
     invalidInitialStatus: "无法读取有效的模块状态与槽位",
-    heroDesc: "Hawi：UefiSecApp 入口指向 qmcs 中的 BootMenu.efi；BootMenu 加载 MemPatchDrv 后在内存中修补原厂 LinuxLoader（android_esp 保持原样，不再替换原厂加载器）。启用“更新 qmcs”会部署 BootMenu.efi、MemPatchDrv.efi 与 bds.efi 菜单（音量下进入）。",
-    slotStatus: "槽位状态",
-    refresh: "刷新",
-    languageSwitch: "English",
-    darkTheme: "深色",
-    lightTheme: "亮色",
-    switchToDark: "切换至深色模式",
-    switchToLight: "切换至亮色模式",
-    languageChanged: "已切换为中文",
-    languageChangeFailed: "语言切换失败",
     currentSlot: "当前槽位",
     targetSlot: "目标槽位",
-    imageCount: "处理项",
-    taskStatus: "任务状态",
     flash: "修补另一槽位",
-    bdsTools: "仅更新qmcs和工具",
-    patchPart: "修补当前槽位",
     confirmBdsTools: "确认更新 qmcs 和工具",
     confirmPatchPart: "确认修补分区",
+    confirmFlash: "确认操作",
     modalBdsStep1: "将 BootMenu.efi、MemPatchDrv.efi 与 bds.efi 菜单写入 qmcs 目录，将工具更新到 persist/efisp/tools，保留已有 boot.efi 和设置。",
     modalBdsStep2: "确认后开始更新。",
     modalPatchStep1: (slot, qmcs, patches, debug) => `当前槽位 ${slotLabel(slot)}：${qmcs ? `修补本槽 uefisecapp${slot} 指向 qmcs 中的 BootMenu.efi，从 android_esp${slot} 提取原厂 LinuxLoader 放入 persist/efisp，并部署 BootMenu.efi、MemPatchDrv.efi 与 bds.efi 菜单${patches ? "，同时修补 " + patches : ""}` : "修补 " + (patches || "未选择分区")}。${debug ? "调试模式只生成文件，不写入分区。" : ""}`,
     modalPatchStep2: "第二次确认：修补分区属于高风险操作，错误会导致系统无法启动，确认后立即执行。",
     toastStartBdsTools: "BDS/Tools 更新任务已启动",
     toastBdsToolsDone: "启动文件已写入 qmcs 目录，工具已更新",
-    clearLog: "清空日志",
-    updateQmcs: "更新qmcs(默认开启)",
-    debugMode: "调试模式（仅生成文件，不写入分区）",
-    lblPatchFirstStage: "修补 first-stage（init_boot）",
     lblPatchVendorBoot: "oplus_secure_guard_new（vendor_boot）",
-    lblVendorHint: "仅限一加设备:屏蔽 oplus_secure_guard_new。",
-    warning: "刷写对象是 bootloader 相关分区，风险较高。开始前请确认镜像与机型严格匹配。",
-    imageMap: "镜像映射",
-    partition: "分区名",
-    source: "源",
-    target: "目标分区",
-    action: "操作",
     waiting: "等待读取模块状态",
-    log: "实时日志",
-    autoPoll: "自动轮询最近 200 行",
-    risk: "高风险操作",
-    confirmFlash: "确认操作",
-    cancel: "取消",
-    continue: "继续",
-    waitingStatus: "等待检测",
-    slotUnknown: "槽位未知",
     logWaiting: "等待日志输出...",
     toastRunning: "已有任务在运行",
     toastStartDebug: "调试任务已启动",
@@ -1239,95 +646,11 @@ const i18n = {
     withPatch: (name) => `，同步对目标槽位执行 ${name} 修补`,
     confirmSlot: "请确认槽位无误。",
     patchImage: "修补",
-    taskRunning:"任务运行中",
-    waitOperate:"等待操作",
-    copyPart:"修补并写入",
-    statusReadFail:"状态读取失败",
-    startFail:"启动失败"
-  },
-  en: {
-    pageTitle: "Fake Lock - Hawi",
-    ksuWebUI: "KernelSU Module WebUI",
-    missingBridge: "WebUI command interface is missing",
-    invalidModuleInfo: "Invalid module directory",
-    invalidInitialStatus: "Cannot read valid module status and slots",
-    heroDesc: "Hawi: point the UefiSecApp entry at qmcs BootMenu.efi. BootMenu loads MemPatchDrv, which patches the stock LinuxLoader in memory (android_esp stays untouched; the stock loader is no longer replaced). With Update qmcs enabled, BootMenu.efi, MemPatchDrv.efi and the bds.efi menu (volume-down) are deployed.",
-    slotStatus: "Slot Status",
-    refresh: "Refresh",
-    languageSwitch: "中文",
-    darkTheme: "Dark",
-    lightTheme: "Light",
-    switchToDark: "Switch to dark mode",
-    switchToLight: "Switch to light mode",
-    languageChanged: "Switched to English",
-    languageChangeFailed: "Language switch failed",
-    currentSlot: "Current Slot",
-    targetSlot: "Target Slot",
-    imageCount: "Operations",
-    taskStatus: "Task Status",
-    flash: "Patch Other Slot",
-    bdsTools: "Update qmcs & Tools Only",
-    patchPart: "Patch Current Slot",
-    confirmBdsTools: "Confirm qmcs/Tools Update",
-    confirmPatchPart: "Confirm Partition Patch",
-    modalBdsStep1: "Write BootMenu.efi, MemPatchDrv.efi and the bds.efi menu to the qmcs directory and update tools in persist/efisp/tools. Keep boot.efi and existing settings.",
-    modalBdsStep2: "The update starts after confirmation.",
-    modalPatchStep1: (slot, qmcs, patches, debug) => `Current slot ${slotLabel(slot)}: ${qmcs ? `patch this slot’s uefisecapp${slot} to load qmcs BootMenu.efi, copy the stock LinuxLoader from android_esp${slot} into persist/efisp, and deploy BootMenu.efi, MemPatchDrv.efi and the bds.efi menu${patches ? ", also patch " + patches : ""}` : "patch " + (patches || "no partition selected")}. ${debug ? "Debug mode generates files without writing partitions." : ""}`,
-    modalPatchStep2: "2nd Confirm: Partition patching is high-risk, bad patch may cause boot failure. Start immediately after confirm.",
-    toastStartBdsTools: "BDS/Tools update started",
-    toastBdsToolsDone: "Boot files written to the qmcs directory; tools updated",
-    clearLog: "Clear Log",
-    updateQmcs: "Update qmcs (on by default)",
-    debugMode: "Debug Mode (prepare files only, no partition writes)",
-    lblPatchFirstStage: "Patch first-stage (init_boot)",
-    lblPatchVendorBoot: "oplus_secure_guard_new (vendor_boot)",
-    lblVendorHint: "OnePlus devices only: block oplus_secure_guard_new.",
-    warning: "Flashing bootloader partitions is high risk. Verify images match your device before starting.",
-    imageMap: "Image mapping",
-    partition: "Partition",
-    source: "Source",
-    target: "Target partition",
-    action: "Action",
-    waiting: "Waiting for module status",
-    log: "Live Log",
-    autoPoll: "Auto poll last 200 lines",
-    risk: "HIGH RISK",
-    confirmFlash: "Confirm Action",
-    cancel: "Cancel",
-    continue: "Continue",
-    waitingStatus: "Waiting",
-    slotUnknown: "Slot Unknown",
-    logWaiting: "Waiting for log...",
-    toastRunning: "Task is already running",
-    toastStartDebug: "Debug task started",
-    toastStartFlash: "Flash task started",
-    toastStartPatch: "Partition patch task started",
-    toastDebugDone: "Debug task succeeded",
-    toastFlashDone: "Flash task succeeded",
-    toastPatchDone: "Partition patch task succeeded",
-    toastBlDone: "Some steps failed; check the log",
-    toastFailed: "Task finished (failed)",
-    statusIdle: "Status: idle",
-    statusRunning: "Status: running",
-    statusSuccess: "Status: success",
-    statusWarning: "Status: warning",
-    statusError: "Status: error",
-    toastStartError: "Failed to start task",
-    toastLogBusy: "Cannot clear log while task is running",
-    toastLogCleared: "Log cleared",
-    modalStep1Debug: "Debug mode: generate patched files in the module tmp directory, skip vendor_boot and leave partitions unchanged.",
-    modalStep1Normal: (slot) => `Write the current slot’s patched uefisecapp into target slot ${slot} (the target keeps using the current slot’s patch)`,
-    modalStep2: "2nd Confirm: This is a high-risk write operation. Wrong action may brick the target slot. Flash will start immediately after confirm.",
-    withQmcs: ", copy the stock LinuxLoader from that slot’s android_esp into persist/efisp, and update BootMenu.efi, MemPatchDrv.efi and the bds.efi menu in qmcs.",
-    noQmcs: ", qmcs not updated (only the target slot’s uefisecapp is written).",
-    withPatch: (name) => `, apply ${name} patch to target slot`,
-    confirmSlot: "Please confirm slot is correct.",
-    patchImage: "Patch",
-    taskRunning:"Task Running",
-    waitOperate:"Waiting",
-    copyPart:"Patch and flash",
-    statusReadFail:"Status Read Failed",
-    startFail:"Start Failed"
+    waitOperate: "等待操作",
+    startFail: "启动失败",
+    cancel: "取消",
+    continue: "继续",
+    slotUnknown: "槽位未知"
   }
 };
 
@@ -1346,9 +669,6 @@ const elements = {
   patchPartButton: document.getElementById("patchPartButton"),
   clearLogButton: document.getElementById("clearLogButton"),
   refreshButton: document.getElementById("refreshButton"),
-  languageButton: document.getElementById("languageButton"),
-  themeButton: document.getElementById("themeButton"),
-  themeButtonLabel: document.getElementById("themeButtonLabel"),
   confirmModal: document.getElementById("confirmModal"),
   confirmText: document.getElementById("confirmText"),
   nextConfirmButton: document.getElementById("nextConfirmButton"),
@@ -1356,80 +676,8 @@ const elements = {
   updateQmcsCheckbox: document.getElementById("updateQmcsCheckbox"),
   debugModeCheckbox: document.getElementById("debugModeCheckbox"),
   patchFirstStageCheckbox: document.getElementById("patchFirstStageCheckbox"),
-  patchVendorBootCheckbox: document.getElementById("patchVendorBootCheckbox"),
-  pageTitle: document.getElementById("pageTitle")
+  patchVendorBootCheckbox: document.getElementById("patchVendorBootCheckbox")
 };
-
-function setText(selector, value) {
-  const node = document.querySelector(selector);
-  if (node) node.textContent = value;
-}
-
-function applyLanguage(lang) {
-  if (!i18n[lang]) return;
-  state.lang = lang;
-  const t = i18n[lang];
-  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
-  elements.pageTitle.textContent = t.pageTitle;
-  elements.languageButton.textContent = t.languageSwitch;
-  elements.languageButton.setAttribute("aria-label", t.languageSwitch);
-  updateThemeButton();
-  setText("#lblKsuWebUI", t.ksuWebUI);
-  setText(".hero-copy", t.heroDesc);
-  setText("#lblSlotStatus", t.slotStatus);
-  setText("#lblCurrentSlot", t.currentSlot);
-  setText("#lblTargetSlot", t.targetSlot);
-  setText("#lblImageCount", t.imageCount);
-  setText("#lblTaskStatus", t.taskStatus);
-  setText("#lblUpdateQmcs", t.updateQmcs);
-  setText("#lblDebugMode", t.debugMode);
-  setText("#lblPatchFirstStage", t.lblPatchFirstStage);
-  setText("#lblPatchVendorBoot", t.lblPatchVendorBoot);
-  setText("#lblVendorHint", t.lblVendorHint);
-  setText("#lblWarning", t.warning);
-  setText("#lblImageMap", t.imageMap);
-  setText("#tblPartition", t.partition);
-  setText("#tblSource", t.source);
-  setText("#tblTarget", t.target);
-  setText("#tblAction", t.action);
-  setText("#tblWaiting", t.waiting);
-  setText("#lblLog", t.log);
-  setText("#lblAutoPoll", t.autoPoll);
-  setText("#modalRisk", t.risk);
-  setText("#modalTitle", t.confirmFlash);
-  if (elements.logOutput.textContent === "等待日志输出..." || elements.logOutput.textContent === "Waiting for log...") {
-    elements.logOutput.textContent = t.logWaiting;
-  }
-  if (elements.stateChip.textContent === "等待检测" || elements.stateChip.textContent === "Waiting") {
-    elements.stateChip.textContent = t.waitingStatus;
-  }
-  if (elements.slotChip.textContent === "槽位未知" || elements.slotChip.textContent === "Slot Unknown") {
-    elements.slotChip.textContent = t.slotUnknown;
-  }
-  document.querySelectorAll("[data-i18n]").forEach(el => {
-    const key = el.dataset.i18n;
-    if (t[key]) el.textContent = t[key];
-  });
-  if (state.status) renderStatus(state.status);
-}
-
-function updateThemeButton() {
-  const dark = document.documentElement.dataset.theme === "dark";
-  const t = i18n[state.lang];
-  const label = dark ? t.switchToLight : t.switchToDark;
-  elements.themeButtonLabel.textContent = dark ? t.lightTheme : t.darkTheme;
-  elements.themeButton.setAttribute("aria-label", label);
-  elements.themeButton.title = label;
-}
-
-function toggleTheme() {
-  themePreference = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  applyTheme(themePreference);
-  updateThemeButton();
-  try {
-    localStorage.setItem("blFlasherTheme", themePreference);
-  } catch {}
-}
 
 function shellQuote(value) {
   return `'${String(value).replace(/'/g, `'\\''`)}'`;
@@ -1447,24 +695,6 @@ async function runScript(action, arg) {
   const { errno, stdout, stderr } = await ksuExec(command);
   if (errno !== 0) throw new Error(stderr || `Command failed: ${errno}`);
   return stdout || "";
-}
-
-async function toggleLanguage() {
-  const nextLanguage = state.lang === "zh" ? "en" : "zh";
-  if (state.compatibilityError) {
-    applyLanguage(nextLanguage);
-    return;
-  }
-  try {
-    await runScript("set-language", nextLanguage);
-    if (!elements.confirmModal.classList.contains("hidden")) closeConfirmModal();
-    applyLanguage(nextLanguage);
-    state.prevStatusRaw = null;
-    await refreshStatus();
-    toast(i18n[nextLanguage].languageChanged);
-  } catch (e) {
-    toast(`${i18n[state.lang].languageChangeFailed}: ${e.message}`);
-  }
 }
 
 function parseKeyValueOutput(output) {
@@ -1486,7 +716,7 @@ function slotLabel(slot) {
 }
 
 function renderTable(currentSlot, targetSlot) {
-  const t = i18n[state.lang];
+  const t = i18n.zh;
   if (currentSlot === "-" || targetSlot === "-") {
     elements.imageCount.textContent = "0";
     elements.imageTableBody.innerHTML = `<tr><td colspan="4" class="empty-row">${t.waiting}</td></tr>`;
@@ -1504,27 +734,27 @@ function renderTable(currentSlot, targetSlot) {
 }
 
 function localizedTaskMessage(status) {
-  const t = i18n[state.lang];
+  const t = i18n.zh;
   const message = status.MESSAGE || "";
-  const slotMatch = message.match(/(当前槽位|Current slot|目标槽位|Target slot)\s*:\s*(_[ab])/i);
+  const slotMatch = message.match(/(当前槽位|目标槽位)\s*:\s*(_[ab])/i);
   let suffix = "";
   if (slotMatch) {
-    const current = /当前槽位|current slot/i.test(slotMatch[1]);
+    const current = /当前槽位/.test(slotMatch[1]);
     suffix = ` (${current ? t.currentSlot : t.targetSlot}: ${slotLabel(slotMatch[2])})`;
   }
   if (status.STATE === "idle") {
-    return /日志已清空|log cleared/i.test(message) ? t.toastLogCleared : t.waitOperate;
+    return /日志已清空/.test(message) ? t.toastLogCleared : t.waitOperate;
   }
   if (status.RUNNING === "1") {
-    if (/分区修补|partition patch/i.test(message)) return t.toastStartPatch + suffix;
-    if (/调试|debug/i.test(message)) return t.toastStartDebug + suffix;
-    if (/bds|qmcs|菜单|menu/i.test(message)) return t.toastStartBdsTools;
+    if (/分区修补/.test(message)) return t.toastStartPatch + suffix;
+    if (/调试/.test(message)) return t.toastStartDebug + suffix;
+    if (/bds|qmcs|菜单/i.test(message)) return t.toastStartBdsTools;
     return t.toastStartFlash + suffix;
   }
   if (status.STATE === "success") {
-    if (/修补|patch/i.test(message)) return t.toastPatchDone + suffix;
-    if (/调试|debug/i.test(message)) return t.toastDebugDone + suffix;
-    if (/bds|qmcs|菜单|menu/i.test(message)) return t.toastBdsToolsDone;
+    if (/修补/.test(message)) return t.toastPatchDone + suffix;
+    if (/调试/.test(message)) return t.toastDebugDone + suffix;
+    if (/bds|qmcs|菜单/i.test(message)) return t.toastBdsToolsDone;
     return t.toastFlashDone + suffix;
   }
   if (status.STATE === "warning") return t.toastBlDone + suffix;
@@ -1542,7 +772,7 @@ function hasValidStatus(status) {
 
 function renderStatus(status) {
   state.status = status;
-  const t = i18n[state.lang];
+  const t = i18n.zh;
   const cur = status.CURRENT_SLOT || "-";
   const tar = status.TARGET_SLOT || "-";
   const run = status.RUNNING === "1";
@@ -1560,12 +790,12 @@ function renderStatus(status) {
   elements.targetSlot.textContent = slotLabel(tar);
   elements.taskMessage.textContent = msg;
   elements.updatedAt.textContent = status.UPDATED_AT || "-";
-  elements.stateChip.textContent = statusLabels[visibleState] || `${state.lang === "zh" ? "状态" : "Status"}: ${visibleState}`;
+  elements.stateChip.textContent = statusLabels[visibleState] || `状态: ${visibleState}`;
   elements.stateChip.className = "chip";
   if (st === "success") elements.stateChip.classList.add("chip-success");
   else if (st === "error") elements.stateChip.classList.add("chip-danger");
   else if (st === "warning" || run) elements.stateChip.classList.add("chip-warn");
-  elements.slotChip.textContent = (cur !== "-" && tar !== "-") ? `${state.lang === "zh" ? "当前" : "Current"} ${slotLabel(cur)} → ${state.lang === "zh" ? "目标" : "Target"} ${slotLabel(tar)}` : t.slotUnknown;
+  elements.slotChip.textContent = (cur !== "-" && tar !== "-") ? `当前 ${slotLabel(cur)} → 目标 ${slotLabel(tar)}` : t.slotUnknown;
   const canOperate = !state.compatibilityError && hasValidStatus(status);
   elements.flashButton.textContent = t.flash;
   elements.flashButton.disabled = run || !canOperate || status.INSTALLED !== "1";
@@ -1574,15 +804,16 @@ function renderStatus(status) {
   elements.clearLogButton.disabled = run || !canOperate;
   renderTable(cur, tar);
 }
+
 function taskSlotSuffix() {
   if (!state.activeTaskSlot || !state.activeTaskScope) return "";
-  const t = i18n[state.lang];
+  const t = i18n.zh;
   const label = state.activeTaskScope === "current" ? t.currentSlot : t.targetSlot;
   return ` (${label}: ${slotLabel(state.activeTaskSlot)})`;
 }
 
 function notifyTaskFinished(stateStr) {
-  const t = i18n[state.lang];
+  const t = i18n.zh;
   const msg = state.status?.MESSAGE || "";
   const normalized = msg.toLowerCase();
   let notification = "";
@@ -1595,6 +826,7 @@ function notifyTaskFinished(stateStr) {
   else if (stateStr === "error") notification = t.toastFailed;
   if (notification) toast(notification + taskSlotSuffix());
 }
+
 function rememberPendingTask(taskId, scope = "", slot = "") {
   if (!taskId) return;
   state.taskStarted = true;
@@ -1641,15 +873,12 @@ async function refreshStatus({ throwOnError = false } = {}) {
     if (raw === state.prevStatusRaw) return state.status;
     state.prevStatusRaw = raw;
     const s = parseKeyValueOutput(raw);
-    if (s.USER_LANG === "en") applyLanguage("en");
-    else if (s.USER_LANG === "zh") applyLanguage("zh");
     return applyStatus(s);
   } catch (e) {
     console.error("refreshStatus failed:", e);
     if (throwOnError) throw e;
     return state.status;
   }
-
 }
 
 async function refreshLog() {
@@ -1658,10 +887,10 @@ async function refreshLog() {
     if (raw === state.prevLogRaw) return;
     state.prevLogRaw = raw;
     const log = raw.replace(/@NL@/g, String.fromCharCode(10));
-    elements.logOutput.textContent = log || i18n[state.lang].logWaiting;
+    elements.logOutput.textContent = log || i18n.zh.logWaiting;
     elements.logOutput.scrollTop = elements.logOutput.scrollHeight;
   } catch (e) {
-    elements.logOutput.textContent = `${state.lang === "zh" ? "日志读取失败" : "Log Read Failed"}: ${e.message}`;
+    elements.logOutput.textContent = `日志读取失败: ${e.message}`;
   }
 }
 
@@ -1670,7 +899,7 @@ function closeConfirmModal() {
   state.pendingAction = null;
   elements.confirmModal.classList.add("hidden");
   elements.confirmModal.setAttribute("aria-hidden", "true");
-  elements.nextConfirmButton.textContent = i18n[state.lang].continue;
+  elements.nextConfirmButton.textContent = i18n.zh.continue;
 }
 
 function getPatchArgString() {
@@ -1684,7 +913,7 @@ function getPatchArgString() {
 function getSelectedPatchName() {
   const names = [];
   if (elements.patchFirstStageCheckbox.checked) names.push("first-stage (init_boot)");
-  if (elements.patchVendorBootCheckbox.checked) names.push(i18n[state.lang].lblPatchVendorBoot);
+  if (elements.patchVendorBootCheckbox.checked) names.push(i18n.zh.lblPatchVendorBoot);
   return names.join(" + ");
 }
 
@@ -1693,7 +922,7 @@ function getCurrentPatchArgString() {
 }
 
 function openConfirmModal(action) {
-  const t = i18n[state.lang];
+  const t = i18n.zh;
   state.pendingAction = action;
   state.confirmStep = 1;
   if (action === "bds-tools") {
@@ -1722,31 +951,31 @@ function openConfirmModal(action) {
     }
 
     elements.confirmText.textContent = msg;
-    elements.nextConfirmButton.textContent = dbg ? (state.lang === "zh" ? "开始调试" : "Start Debug") : t.continue;
+    elements.nextConfirmButton.textContent = dbg ? "开始调试" : t.continue;
   }
   elements.confirmModal.classList.remove("hidden");
   elements.confirmModal.setAttribute("aria-hidden", "false");
 }
 
 function handleConfirmProgress() {
-  const t = i18n[state.lang];
+  const t = i18n.zh;
   if (state.confirmStep === 1) {
     if (state.pendingAction === "bds-tools") {
       state.confirmStep = 2;
       elements.confirmText.textContent = t.modalBdsStep2;
-      elements.nextConfirmButton.textContent = state.lang === "zh" ? "开始更新" : "Start Update";
+      elements.nextConfirmButton.textContent = "开始更新";
       return;
-    } else if(state.pendingAction === "patch-part"){
+    } else if (state.pendingAction === "patch-part") {
       state.confirmStep = 2;
       elements.confirmText.textContent = elements.debugModeCheckbox.checked ? t.modalStep1Debug : t.modalPatchStep2;
-      elements.nextConfirmButton.textContent = state.lang === "zh" ? "确认修补" : "Confirm Patch";
+      elements.nextConfirmButton.textContent = "确认修补";
       return;
     }
     const dbg = elements.debugModeCheckbox?.checked;
     if (!dbg) {
       state.confirmStep = 2;
       elements.confirmText.textContent = t.modalStep2;
-      elements.nextConfirmButton.textContent = state.lang === "zh" ? "确认执行" : "Confirm";
+      elements.nextConfirmButton.textContent = "确认执行";
       return;
     }
     closeConfirmModal();
@@ -1756,7 +985,7 @@ function handleConfirmProgress() {
   const action = state.pendingAction;
   closeConfirmModal();
   if (action === "bds-tools") startBdsTools();
-  else if(action === "patch-part") startPatchPart();
+  else if (action === "patch-part") startPatchPart();
   else startFlash();
 }
 
@@ -1772,7 +1001,7 @@ function showTaskStarting(message, taskId) {
 }
 
 function handleStartResult(out, startedMessage, scope = "", slot = "") {
-  const t = i18n[state.lang];
+  const t = i18n.zh;
   if (out.ALREADY_RUNNING) {
     toast(t.toastRunning);
     return;
@@ -1789,7 +1018,7 @@ function handleStartResult(out, startedMessage, scope = "", slot = "") {
 }
 
 async function startTask(action, arg, message, scope = "", slot = "") {
-  const t = i18n[state.lang];
+  const t = i18n.zh;
   try {
     const out = parseKeyValueOutput(await runScript(action, arg));
     handleStartResult(out, message, scope, slot);
@@ -1798,7 +1027,7 @@ async function startTask(action, arg, message, scope = "", slot = "") {
 }
 
 function startFlash() {
-  const t = i18n[state.lang];
+  const t = i18n.zh;
   const qmcs = elements.updateQmcsCheckbox?.checked;
   const dbg = elements.debugModeCheckbox?.checked;
   const baseMode = dbg ? `debug,qmcs=${qmcs ? "1" : "0"}` : (qmcs ? "update-qmcs" : "skip-qmcs");
@@ -1811,18 +1040,18 @@ function startFlash() {
 }
 
 function startPatchPart() {
-  const t = i18n[state.lang];
+  const t = i18n.zh;
   const currentSlot = state.status?.CURRENT_SLOT || "?";
   const startMessage = `${t.toastStartPatch} (${t.currentSlot}: ${slotLabel(currentSlot)})`;
   return startTask("start-patch", getCurrentPatchArgString(), startMessage, "current", currentSlot);
 }
 
 function startBdsTools() {
-  return startTask("start", "update-bds-tools", i18n[state.lang].toastStartBdsTools);
+  return startTask("start", "update-bds-tools", i18n.zh.toastStartBdsTools);
 }
 
 async function clearLog() {
-  const t = i18n[state.lang];
+  const t = i18n.zh;
   try {
     const out = parseKeyValueOutput(await runScript("clear-log"));
     if (out.BUSY === "1") { toast(t.toastLogBusy); return; }
@@ -1830,7 +1059,7 @@ async function clearLog() {
     state.prevLogRaw = null;
     state.prevStatusRaw = null;
     toast(t.toastLogCleared);
-  } catch (e) { toast(`${state.lang === "zh" ? "清空失败" : "Clear Failed"}: ${e.message}`); }
+  } catch (e) { toast(`清空失败: ${e.message}`); }
   await manualRefresh();
 }
 
@@ -1867,21 +1096,14 @@ async function manualRefresh() {
   }
   await poll();
 }
+
 async function init() {
-  elements.themeButton.addEventListener("click", toggleTheme);
-  themeQuery.addEventListener("change", event => {
-    if (themePreference) return;
-    applyTheme(event.matches ? "dark" : "light");
-    updateThemeButton();
-  });
-  elements.languageButton.addEventListener("click", toggleLanguage);
-  applyLanguage(navigator.language?.toLowerCase().startsWith("zh") ? "zh" : "en");
   try {
-    if (!hasExecBridge()) throw new Error(i18n[state.lang].missingBridge);
+    if (!hasExecBridge()) throw new Error(i18n.zh.missingBridge);
     const info = moduleInfo();
     if (typeof info?.moduleDir !== "string" ||
         !/^\/data\/adb\/modules\/gbl_root_hawi\/?$/.test(info.moduleDir)) {
-      throw new Error(i18n[state.lang].invalidModuleInfo);
+      throw new Error(i18n.zh.invalidModuleInfo);
     }
     state.moduleDir = info.moduleDir;
     state.scriptPath = `${state.moduleDir}/bin/bl_flasher.sh`;
@@ -1894,13 +1116,12 @@ async function init() {
     state.taskStarted = Boolean(state.activeTaskId);
     const initialStatus = await refreshStatus({ throwOnError: true });
     if (!hasValidStatus(initialStatus)) {
-      throw new Error(i18n[state.lang].invalidInitialStatus);
+      throw new Error(i18n.zh.invalidInitialStatus);
     }
     await refreshLog();
   } catch (e) {
     state.compatibilityError = true;
-    applyLanguage(state.lang);
-    elements.stateChip.textContent = state.lang === "zh" ? "WebUI 初始化失败" : "WebUI Init Failed";
+    elements.stateChip.textContent = "WebUI 初始化失败";
     elements.stateChip.className = "chip chip-danger";
     elements.taskMessage.textContent = e.message;
     elements.flashButton.disabled = true;
@@ -1947,23 +1168,15 @@ init();
 </head>
 <body>
 <div class="page-shell">
-  <header class="hero-card">
+  <header class="page-header">
     <div>
       <p class="eyebrow" id="lblKsuWebUI">KernelSU Module WebUI</p>
-      <h1>Hawi</h1>
+      <h1 class="page-title">QC-Hawi</h1>
       <p class="hero-copy" id="heroDesc">
-        Hawi：UefiSecApp 入口指向 qmcs 中的 BootMenu.efi；BootMenu 加载 MemPatchDrv 后在内存中修补原厂 LinuxLoader（android_esp 保持原样）。启用“更新 qmcs”会部署 BootMenu.efi、MemPatchDrv.efi 与 bds.efi 菜单（音量下进入）。
+        UefiSecApp 入口指向 qmcs 中的 BootMenu.efi；BootMenu 加载 MemPatchDrv 后在内存中修补原厂 LinuxLoader（android_esp 保持原样）。启用“更新 qmcs”会部署 BootMenu.efi、MemPatchDrv.efi 与 bds.efi 菜单（音量下进入）。
       </p>
     </div>
     <div class="hero-meta">
-      <div class="hero-controls">
-        <button class="ghost-button theme-button" id="themeButton" type="button" aria-label="切换至深色模式">
-          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 13.5A8.5 8.5 0 0 1 10.5 3.5a8.5 8.5 0 1 0 10 10Z"/></svg>
-          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
-          <span id="themeButtonLabel">深色</span>
-        </button>
-        <button class="ghost-button language-button" id="languageButton" type="button">English</button>
-      </div>
       <span class="chip" id="stateChip">等待检测</span>
       <span class="chip chip-warn" id="slotChip">槽位未知</span>
     </div>
@@ -1973,7 +1186,7 @@ init();
     <section class="panel stats-panel">
       <div class="panel-heading">
         <h2 id="lblSlotStatus">槽位状态</h2>
-        <button class="ghost-button" id="refreshButton" type="button" data-i18n="refresh">刷新</button>
+        <button class="ghost-button" id="refreshButton" type="button">刷新</button>
       </div>
 
       <div class="stats-grid">
@@ -1996,31 +1209,36 @@ init();
       </div>
 
       <div class="action-strip">
-        <button class="primary-button" id="flashButton" type="button" data-i18n="flash" disabled>修补另一槽位</button>
-        <button class="ghost-button" id="bdsToolsButton" type="button" data-i18n="bdsTools" disabled>仅更新qmcs和工具</button>
-        <button class="ghost-button" id="patchPartButton" type="button" data-i18n="patchPart" disabled>修补分区</button>
-        <button class="ghost-button" id="clearLogButton" type="button" data-i18n="clearLog" disabled>清空日志</button>
+        <button class="primary-button" id="flashButton" type="button" disabled>修补另一槽位</button>
+        <button class="ghost-button" id="bdsToolsButton" type="button" disabled>仅更新qmcs和工具</button>
+        <button class="ghost-button" id="patchPartButton" type="button" disabled>修补当前槽位</button>
+        <button class="ghost-button" id="clearLogButton" type="button" disabled>清空日志</button>
       </div>
 
-      <label class="option-check" for="updateQmcsCheckbox">
-        <input id="updateQmcsCheckbox" type="checkbox" checked />
-        <span id="lblUpdateQmcs">更新qmcs(默认开启)</span>
-      </label>
+      <div class="option-list">
+        <label class="option-row" for="updateQmcsCheckbox">
+          <span class="option-text" id="lblUpdateQmcs">更新 qmcs（默认开启）</span>
+          <input id="updateQmcsCheckbox" class="switch" type="checkbox" checked />
+        </label>
 
-      <label class="option-check" for="debugModeCheckbox">
-        <input id="debugModeCheckbox" type="checkbox" />
-        <span id="lblDebugMode">调试模式（仅生成文件，不写入分区）</span>
-      </label>
+        <label class="option-row" for="debugModeCheckbox">
+          <span class="option-text" id="lblDebugMode">调试模式（仅生成文件，不写入分区）</span>
+          <input id="debugModeCheckbox" class="switch" type="checkbox" />
+        </label>
 
-      <label class="option-check" for="patchFirstStageCheckbox">
-        <input id="patchFirstStageCheckbox" type="checkbox" />
-        <span id="lblPatchFirstStage">修补 first-stage（init_boot）</span>
-      </label>
+        <label class="option-row" for="patchFirstStageCheckbox">
+          <span class="option-text" id="lblPatchFirstStage">修补 first-stage（init_boot）</span>
+          <input id="patchFirstStageCheckbox" class="switch" type="checkbox" />
+        </label>
 
-      <label class="option-check" for="patchVendorBootCheckbox">
-        <input id="patchVendorBootCheckbox" type="checkbox" />
-        <span><span id="lblPatchVendorBoot">oplus_secure_guard_new（vendor_boot）</span><br /><small id="lblVendorHint">仅限一加设备:屏蔽 oplus_secure_guard_new。</small></span>
-      </label>
+        <label class="option-row" for="patchVendorBootCheckbox">
+          <span class="option-text">
+            <span id="lblPatchVendorBoot">oplus_secure_guard_new（vendor_boot）</span>
+            <span class="option-hint" id="lblVendorHint">仅限一加设备：屏蔽 oplus_secure_guard_new。</span>
+          </span>
+          <input id="patchVendorBootCheckbox" class="switch" type="checkbox" />
+        </label>
+      </div>
 
       <p class="warning-copy" id="lblWarning">
         刷写对象是 bootloader 相关分区，风险较高。开始前请确认镜像与机型严格匹配。
@@ -2064,11 +1282,11 @@ init();
 <div class="modal-backdrop hidden" id="confirmModal" aria-hidden="true">
   <div class="modal-card" role="dialog" aria-modal="true">
     <p class="eyebrow" id="modalRisk">高风险操作</p>
-    <h2 id="modalTitle">确认刷写</h2>
-    <p id="confirmText">即将开始刷写，请确认操作对象和槽位。</p>
+    <h2 id="modalTitle">确认操作</h2>
+    <p id="confirmText">即将开始操作，请确认操作对象和槽位。</p>
     <div class="modal-actions">
-      <button class="ghost-button" id="cancelConfirmButton" type="button" data-i18n="cancel">取消</button>
-      <button class="primary-button" id="nextConfirmButton" type="button" data-i18n="continue">继续</button>
+      <button class="ghost-button" id="cancelConfirmButton" type="button">取消</button>
+      <button class="primary-button" id="nextConfirmButton" type="button">继续</button>
     </div>
   </div>
 </div>
