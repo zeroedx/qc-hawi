@@ -1,0 +1,30 @@
+BOOTMENU_DIR ?= ../../submodules/uefi/build
+RUST_TARGET ?= aarch64-unknown-uefi
+
+build:
+	rm -rf build/toolkit build/toolkit_android.zip
+	mkdir -p build/toolkit/bin build/toolkit/images
+	cp -r resources/. build/toolkit/
+	$(MAKE) -C ../../submodules/hawi_ta build_android
+	$(MAKE) -C ../../submodules/hawi_image build_android
+	$(MAKE) -C ../../submodules/ablfvextractor build_android
+	$(MAKE) -C ../../submodules/magisk_tools build_android
+	cd ../../submodules/bootmenu && cargo build --release --target $(RUST_TARGET) --bin bootmenu
+	cd ../../submodules/mempatch && cargo build --release --target $(RUST_TARGET) --bin mempatch
+	cp $(BOOTMENU_DIR)/BDS.efi build/toolkit/bds.efi
+	cp $(BOOTMENU_DIR)/ArbTools.efi $(BOOTMENU_DIR)/BLTools.efi $(BOOTMENU_DIR)/RebootTools.efi build/toolkit/efisp/tools/
+	cp ../../submodules/bootmenu/target/$(RUST_TARGET)/release/bootmenu.efi build/toolkit/BootMenu.efi
+	cp ../../submodules/mempatch/target/$(RUST_TARGET)/release/mempatch.efi build/toolkit/MemPatchDrv.efi
+	cp ../../submodules/hawi_ta/build/hawi_ta_android build/toolkit/bin/hawi_ta
+	cp ../../submodules/hawi_image/build/hawi_image_android build/toolkit/bin/hawi_image
+	cp ../../submodules/ablfvextractor/build/extractfv_android build/toolkit/bin/extractfv
+	cp ../../submodules/magisk_tools/build/patch_tools build/toolkit/bin/patch_tools
+	printf '%s\n' hawi-menu-v1 > build/toolkit/efisp/MENU.ID
+	python3 ../../tools/strip_comments.py build/toolkit
+	chmod 0755 build/toolkit/build.sh build/toolkit/bin/*
+	cd build/toolkit && zip -r ../toolkit_android.zip .
+
+clean:
+	rm -rf build
+
+.PHONY: build clean

@@ -1,0 +1,43 @@
+# macOS System Files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Logs
+*.log
+logs/
+*.syslog
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+
+# ABL/GBL Binary & Build Assets
+*.bin
+*.img
+*.efi
+extracted/
+
+# VS Code
+.vscode/
+
+submodules/uefi/edk2/build_modulepkg.log
+
+submodules/unsigned_abl.elf
+/.external/
+/private/
+/inputs/
+/output/
+/submodules/hawi_ta/build/
+/submodules/hawi_image/build/
+/submodules/bootmenu/target/
+/submodules/mempatch/target/
+/AGENTS.md
+/codex-handoff.md

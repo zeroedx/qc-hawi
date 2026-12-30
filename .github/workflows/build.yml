@@ -1,0 +1,140 @@
+name: Build CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  magisk_module:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm gcc uuid-dev liblzma-dev libssl-dev build-essential zip
+          python3 -m pip install tree-sitter-language-pack==1.29.0
+          rustup target add aarch64-unknown-uefi
+          cargo --version
+          echo "NDK_PATH=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+      - name: Check module scripts
+        run: |
+          bash -n targets/magisk_module/module/customize.sh
+          bash -n targets/magisk_module/module/bin/bl_flasher.sh
+          bash -n targets/magisk_module/module/bin/first_stage.sh
+          bash -n submodules/magisk_tools/build_patch_tools.sh
+      - name: Build BDS menu and EFI tools
+        run: make -C submodules/uefi build tools
+      - name: Build module
+        run: make target_magisk_module
+      - name: Unpack and verify magisk_module.zip
+        run: |
+          set -eu
+          mkdir -p artifacts/magisk_module
+          unzip -q targets/magisk_module/build/magisk_module.zip -d artifacts/magisk_module
+          chmod 0755 artifacts/magisk_module/bin/*
+          python3 tools/strip_comments.py artifacts --check
+          . ./VERSION
+          grep -qx "version=$VERSION" artifacts/magisk_module/module.prop
+          grep -qx "versionCode=$VERSION_CODE" artifacts/magisk_module/module.prop
+          test -s artifacts/magisk_module/BootMenu.efi
+          test -s artifacts/magisk_module/MemPatchDrv.efi
+          test -s artifacts/magisk_module/bds.efi
+          test -s artifacts/magisk_module/efisp/tools/RebootTools.efi
+          cd artifacts/magisk_module && sha256sum -c SHA256SUMS
+      - name: Record build checksums
+        run: |
+          printf '%s\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum targets/magisk_module/build/magisk_module.zip >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: magisk_module
+          path: artifacts/magisk_module/*
+
+  toolkit_android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm gcc uuid-dev liblzma-dev libssl-dev build-essential zip
+          python3 -m pip install tree-sitter-language-pack==1.29.0
+          rustup target add aarch64-unknown-uefi
+          cargo --version
+          echo "NDK_PATH=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+      - name: Check toolkit scripts
+        run: bash -n targets/toolkit_android/resources/build.sh
+      - name: Build BDS menu and EFI tools
+        run: make -C submodules/uefi build tools
+      - name: Build toolkit_android
+        run: make target_toolkit_android
+      - name: Unpack and verify toolkit_android.zip
+        run: |
+          set -eu
+          mkdir -p artifacts/toolkit_android
+          unzip -q targets/toolkit_android/build/toolkit_android.zip -d artifacts/toolkit_android
+          chmod 0755 artifacts/toolkit_android/build.sh artifacts/toolkit_android/bin/*
+          bash -n artifacts/toolkit_android/build.sh
+          test -s artifacts/toolkit_android/BootMenu.efi
+          test -s artifacts/toolkit_android/MemPatchDrv.efi
+          test -s artifacts/toolkit_android/bds.efi
+          test -x artifacts/toolkit_android/bin/hawi_ta
+          test -x artifacts/toolkit_android/bin/hawi_image
+          test -x artifacts/toolkit_android/bin/extractfv
+          test -x artifacts/toolkit_android/bin/patch_tools
+          test ! -e artifacts/toolkit_android/bin/patch_abl
+          test -s artifacts/toolkit_android/efisp/BOOTENTRIES
+          test -s artifacts/toolkit_android/efisp/tools/ArbTools.efi
+          python3 tools/strip_comments.py artifacts/toolkit_android --check
+      - name: Record build checksums
+        run: |
+          printf '%s\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum targets/toolkit_android/build/toolkit_android.zip >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: toolkit_android
+          path: artifacts/toolkit_android/*
+
+  toolkit_windows:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm gcc gcc-mingw-w64-x86-64 uuid-dev liblzma-dev libssl-dev build-essential zip curl
+          python3 -m pip install tree-sitter-language-pack==1.29.0
+          rustup target add aarch64-unknown-uefi
+          cargo --version
+      - name: Build BDS menu and EFI tools
+        run: make -C submodules/uefi build tools
+      - name: Build toolkit_windows
+        run: make target_toolkit_windows
+      - name: Unpack and verify toolkit_windows.zip
+        run: |
+          set -eu
+          mkdir -p artifacts/toolkit_windows
+          unzip -q targets/toolkit_windows/build/toolkit_windows.zip -d artifacts/toolkit_windows
+          test -s artifacts/toolkit_windows/BootMenu.efi
+          test -s artifacts/toolkit_windows/MemPatchDrv.efi
+          test -s artifacts/toolkit_windows/bds.efi
+          test -s artifacts/toolkit_windows/bin/hawi_ta.exe
+          test -s artifacts/toolkit_windows/bin/hawi_image.exe
+          test -s artifacts/toolkit_windows/bin/extractfv.exe
+          test ! -e artifacts/toolkit_windows/bin/patch_abl.exe
+          test -s artifacts/toolkit_windows/efisp/BOOTENTRIES
+          test -s artifacts/toolkit_windows/efisp/tools/ArbTools.efi
+          test -s artifacts/toolkit_windows/build.bat
+          grep -q "MemPatchDrv.efi" artifacts/toolkit_windows/build.bat
+          python3 tools/strip_comments.py artifacts/toolkit_windows --check
+      - name: Record build checksums
+        run: |
+          printf '%s\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum targets/toolkit_windows/build/toolkit_windows.zip >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: toolkit_windows
+          path: artifacts/toolkit_windows/*

@@ -1,0 +1,21 @@
+[package]
+name = "qc-hawi-bootmenu"
+version = "0.3.0"
+edition = "2024"
+description = "Minimal BootMenu.efi: loads MemPatchDrv, returns EFI_WARN_STALE_DATA to the stock LinuxLoader, volume-down enters bds.efi"
+
+[[bin]]
+name = "bootmenu"
+path = "src/main.rs"
+
+[dependencies]
+uefi = { version = "0.41.0", features = ["alloc", "global_allocator", "panic_handler"] }
+uefi-raw = "0.17.0"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+
+[workspace]
