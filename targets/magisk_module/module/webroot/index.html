@@ -39,6 +39,7 @@ html,
 body {
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -216,6 +217,9 @@ button {
   font: inherit;
   cursor: pointer;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-appearance: none;
+  appearance: none;
   transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
 }
 
@@ -248,8 +252,10 @@ input:focus-visible {
   color: #ffffff;
 }
 
-.primary-button:hover:not(:disabled) {
-  background: var(--accent-pressed);
+@media (hover: hover) {
+  .primary-button:hover:not(:disabled) {
+    background: var(--accent-pressed);
+  }
 }
 
 .ghost-button {
@@ -257,8 +263,10 @@ input:focus-visible {
   color: var(--text);
 }
 
-.ghost-button:hover:not(:disabled) {
-  background: var(--surface-pressed);
+@media (hover: hover) {
+  .ghost-button:hover:not(:disabled) {
+    background: var(--surface-pressed);
+  }
 }
 
 .panel-heading .ghost-button {
@@ -579,7 +587,7 @@ function toast(message) {
 
 function ksuModuleInfo() {
   if (typeof window.ksu?.moduleInfo === "function") return window.ksu.moduleInfo();
-  return { moduleDir: "/data/adb/modules/gbl_root_hawi" };
+  return { moduleDir: "/data/adb/modules/qchawi" };
 }
 
 const state = {
@@ -1102,7 +1110,7 @@ async function init() {
     if (!hasExecBridge()) throw new Error(i18n.zh.missingBridge);
     const info = moduleInfo();
     if (typeof info?.moduleDir !== "string" ||
-        !/^\/data\/adb\/modules\/gbl_root_hawi\/?$/.test(info.moduleDir)) {
+        !/^\/data\/adb\/modules\/qchawi\/?$/.test(info.moduleDir)) {
       throw new Error(i18n.zh.invalidModuleInfo);
     }
     state.moduleDir = info.moduleDir;

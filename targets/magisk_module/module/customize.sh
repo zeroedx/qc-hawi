@@ -11,7 +11,7 @@ SKIPMOUNT=false
 case "$ARCH" in arm64) ;; *) abort "Unsupported architecture" ;; esac
 MODDIR=$MODPATH
 export MODDIR
-export KSU_MODULE=gbl_root_hawi
+export KSU_MODULE=qchawi
 cd "$MODPATH" || abort "Cannot open module directory"
 sha256sum -c SHA256SUMS >/dev/null 2>&1 || abort "Module integrity check failed"
 
@@ -43,7 +43,7 @@ show_patch_failure() {
 detect_default_language() {
   saved_language=$(ksud module config get user_lang 2>/dev/null)
   case "$saved_language" in zh | en) echo "$saved_language"; return ;; esac
-  saved_language=$(cat /data/adb/modules/gbl_root_hawi/tmp/language 2>/dev/null)
+  saved_language=$(cat /data/adb/modules/qchawi/tmp/language 2>/dev/null)
   case "$saved_language" in zh | en) echo "$saved_language"; return ;; esac
   system_locale=$(getprop persist.sys.locale 2>/dev/null)
   [ -n "$system_locale" ] || system_locale=$(getprop ro.product.locale 2>/dev/null)

@@ -22,7 +22,7 @@ Holding volume-down at boot makes BootMenu enter the `bds.efi` menu and Superfas
 - **Boot chain**: the old BDS + custom `boot.efi` replacement is gone. The stock LinuxLoader in `android_esp` stays untouched; `persist/efisp/boot.efi` is only a copy of the stock loader extracted from the target slot's `android_esp` for the volume-down `bds.efi` menu.
 - **Toolkits**: `toolkit_android` and `toolkit_windows` no longer ship `patch_abl` and no longer patch LinuxLoader. `qmcs.img` receives `EFI/Boot/BootMenu.efi`, `EFI/Boot/bds.efi` and `efisp/MemPatchDrv.efi`.
 - **CI**: builds only `magisk_module`, `toolkit_android` and `toolkit_windows`, verifies the unpacked output, then uploads artifacts.
-- **Module scripts**: `customize.sh`, `bl_flasher.sh` and `first_stage.sh` remain identical to upstream `gbl_root_hawi@e632a3d`.
+- **Module scripts**: `customize.sh`, `bl_flasher.sh` and `first_stage.sh` follow upstream `gbl_root_hawi@e632a3d`; only the module ID is changed to `qchawi`.
 - `targets/toolkit_linux` is still on the legacy chain (`patch_abl`, writes only `bds.efi`), is not built by CI, and is not recommended.
 
 ## Compatibility

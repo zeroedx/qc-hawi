@@ -22,7 +22,7 @@ Hawi 平台（骁龙 8 Elite Gen 6 / 骁龙 8 Elite Extreme Gen 6，`SM8950` / `
 - **启动链**：不再使用旧的 BDS + 自定义 `boot.efi` 替换方案；`android_esp` 中的原厂 LinuxLoader 保持不变，`persist/efisp/boot.efi` 只是从目标槽 `android_esp` 提取的原厂加载器副本，供音量下 `bds.efi` 菜单使用。
 - **工具包**：`toolkit_android` / `toolkit_windows` 已移除 `patch_abl`，不再修补 LinuxLoader；`qmcs.img` 会写入 `EFI/Boot/BootMenu.efi`、`EFI/Boot/bds.efi` 与 `efisp/MemPatchDrv.efi` 三个文件。
 - **CI**：只构建 `magisk_module`、`toolkit_android`、`toolkit_windows`，并在解包校验后上传 Artifacts。
-- **模块脚本**：`customize.sh`、`bl_flasher.sh`、`first_stage.sh` 与上游 `gbl_root_hawi@e632a3d` 保持一致。
+- **模块脚本**：`customize.sh`、`bl_flasher.sh`、`first_stage.sh` 沿用上游 `gbl_root_hawi@e632a3d` 逻辑，仅将模块 ID 改为 `qchawi`。
 - `targets/toolkit_linux` 仍为旧链路（`patch_abl`，只写入 `bds.efi`），未纳入 CI，也不建议使用。
 
 ## 适用范围

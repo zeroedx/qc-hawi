@@ -13,7 +13,7 @@ fi
 
 export MODPATH=$MODDIR
 export BINDIR=$MODDIR/bin
-export KSU_MODULE=${KSU_MODULE:-gbl_root_hawi}
+export KSU_MODULE=${KSU_MODULE:-qchawi}
 HAWI_PERSIST=/mnt/vendor/persist
 HAWI_DEST=$HAWI_PERSIST/efisp
 HAWI_BY_NAME=/dev/block/by-name
