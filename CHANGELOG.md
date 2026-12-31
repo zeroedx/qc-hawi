@@ -1,5 +1,9 @@
 # 更新日志
 
+## 2.1
+- MemPatchDrv 新增对 1,093,632 字节原厂 LinuxLoader 的锁状态补丁（如 M261DB / HyperOS 4.0.8），按 loader 尺寸分派 profile 并校验上下文指令，修复该类机型 `profile=PROFILE_NA`、伪回锁不生效的问题。
+- 修复安装脚本切换语言时把模块名称改回「伪回锁」、简介改回旧文案的问题，保持模块名称与简介为 QC-Hawi 的设定。
+
 ## 2.0
 - 启动链改为 qc-hawi 内存补丁方案：修补后的 UefiSecApp 指向 `qmcs:\EFI\Boot\BootMenu.efi`，BootMenu 静默等待 1 秒并加载 `qmcs:\efisp\MemPatchDrv.efi`，随后返回 `EFI_WARN_STALE_DATA`，由原厂 `android_esp` 中的 LinuxLoader 直接启动。
 - MemPatchDrv 在内存中修补原厂 LinuxLoader 的 AVB 校验与锁状态上报；不再修补或替换 `persist/efisp/boot.efi`，修复替换原厂加载器导致 QTVM/TrustedVM 认证失败、人脸不可用以及发热重启循环的问题。

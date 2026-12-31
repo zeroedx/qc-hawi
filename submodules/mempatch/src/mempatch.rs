@@ -848,15 +848,40 @@ const HAWI_PROFILE: [(usize, u32, u32); 9] = [
     (0x2A808, 0x912B_D529, 0x910F_C529),
 ];
 
-unsafe fn apply_known_profile(
+// Newer Hawi vendor loader profile (1,093,632-byte LinuxLoader, e.g. M261DB
+// HyperOS). Same goal as the 806,912-byte profile: force the verified-boot state
+// reported to Android and KeyMaster. Sites:
+//   0x23738  unlocked branch sets state 1 (orange) -> set state 0 (green)
+//   0x23850  KeyMaster RotAndBootState "unlocked" byte -> 0
+//   0x24050  KeyMaster boot state uses unlock flag (1/2) -> force locked (1)
+//   0x2820c/0x28210  "unlocked" pointer for vbmeta.device_state -> "locked"
+const HAWI_V2_LOADER_SIZE: usize = 1_093_632;
+const HAWI_V2_PROFILE: [(usize, u32, u32); 5] = [
+    (0x23738, 0x5280_0028, 0x5280_0008),
+    (0x23850, 0x3900_C3F5, 0x3900_C3FF),
+    (0x24050, 0x397F_F508, 0x5280_0008),
+    (0x2820C, 0xF000_0289, 0x9000_0229),
+    (0x28210, 0x9137_8D29, 0x9106_BD29),
+];
+// Instruction context that must stay intact around the profile sites; keeps a
+// different loader of the same size from matching by accident.
+const HAWI_V2_GUARDS: [(usize, u32); 7] = [
+    (0x23734, 0x3400_0075), // cbz w21, ...
+    (0x2373C, 0x1400_0006), // b ...
+    (0x2403C, 0xF000_0568), // adrp x8, global unlock byte
+    (0x24054, 0x7100_011F), // cmp w8, #0
+    (0x28214, 0x9000_022A), // adrp x10, "locked"
+    (0x28218, 0x9106_BD4A), // add x10, x10, #0x1af
+    (0x2822C, 0x9A89_0142), // csel x2, x10, x9, eq
+];
+
+unsafe fn apply_profile_words(
     bt: *mut RawBootServices,
     base: usize,
     size: usize,
+    profile: &[(usize, u32, u32)],
 ) -> (&'static str, u32) {
-    if size != HAWI_LOADER_SIZE {
-        return ("PROFILE_NA", 0);
-    }
-    for (rva, stock, patched) in HAWI_PROFILE {
+    for &(rva, stock, patched) in profile {
         let Some(cur) = (unsafe { peek_u32_rva(base, size, rva) }) else {
             return ("PROFILE_OOB", 0);
         };
@@ -868,7 +893,7 @@ unsafe fn apply_known_profile(
         return ("NO_MEMATTR", 0);
     };
     let mut changed = 0u32;
-    for (rva, _stock, patched) in HAWI_PROFILE {
+    for &(rva, _stock, patched) in profile {
         let Some(cur) = (unsafe { peek_u32_rva(base, size, rva) }) else {
             return ("PROFILE_OOB", changed);
         };
@@ -882,6 +907,27 @@ unsafe fn apply_known_profile(
         }
     }
     ("OK", changed)
+}
+
+unsafe fn apply_known_profile(
+    bt: *mut RawBootServices,
+    base: usize,
+    size: usize,
+) -> (&'static str, u32) {
+    if size == HAWI_LOADER_SIZE {
+        return unsafe { apply_profile_words(bt, base, size, &HAWI_PROFILE) };
+    }
+    if size == HAWI_V2_LOADER_SIZE {
+        for (rva, expected) in HAWI_V2_GUARDS {
+            match unsafe { peek_u32_rva(base, size, rva) } {
+                Some(word) if word == expected => {}
+                Some(_) => return ("PROFILE_MISMATCH", 0),
+                None => return ("PROFILE_OOB", 0),
+            }
+        }
+        return unsafe { apply_profile_words(bt, base, size, &HAWI_V2_PROFILE) };
+    }
+    ("PROFILE_NA", 0)
 }
 
 fn apply_linuxloader_patch(stage: &str, base: usize, size: usize) {

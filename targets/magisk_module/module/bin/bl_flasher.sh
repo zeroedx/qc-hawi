@@ -641,14 +641,7 @@ clear_log() {
 
 set_language() {
   case "$1" in
-  zh)
-    _language_name="伪回锁"
-    _language_description="修补 UefiSecApp 入口，部署 BootMenu/MemPatchDrv 启动链与原厂 LinuxLoader"
-    ;;
-  en)
-    _language_name="伪回锁"
-    _language_description="Patch the UefiSecApp entry and deploy the BootMenu/MemPatchDrv chain with the stock LinuxLoader"
-    ;;
+  zh | en) ;;
   *) return 1 ;;
   esac
   if command -v ksud >/dev/null 2>&1; then
@@ -658,8 +651,6 @@ set_language() {
     umask 077
     mkdir -p "$RUNTIME_DIR" && printf '%s\n' "$1" >"$RUNTIME_DIR/language"
   ) || return 1
-  sed -i "s|^name=.*|name=$_language_name|" "$MODDIR/module.prop" || return 1
-  sed -i "s|^description=.*|description=$_language_description|" "$MODDIR/module.prop" || return 1
   emit "LANG=$1"
 }
 
