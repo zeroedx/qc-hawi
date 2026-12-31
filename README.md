@@ -1,63 +1,56 @@
 # qc-hawi
 
-[中文](README_zh.md) · [Build artifacts](https://github.com/zeroedx/qc-hawi/actions/workflows/build.yml) · [Changelog](CHANGELOG.md) · [Notices](NOTICE.md)
+[构建产物](https://github.com/zeroedx/qc-hawi/actions/workflows/build.yml) · [更新日志](CHANGELOG.md) · [来源与许可](NOTICE.md)
 
-Bootloader patches, a boot menu, and image tools for the Hawi platform (Snapdragon 8 Elite Gen 6 / Snapdragon 8 Elite Extreme Gen 6, `SM8950` / `SM8975`).
+Hawi 平台（骁龙 8 Elite Gen 6 / 骁龙 8 Elite Extreme Gen 6，`SM8950` / `SM8975`）的伪回锁模块、启动菜单和镜像修补工具
 
-This repository is a fork/adaptation of [cvhhji/gbl_root_hawi](https://github.com/cvhhji/gbl_root_hawi) (by zaomi). The boot chain follows the **MemPatchDrv in-memory patching** approach from [XingChenRS/qc-hawi-customloader](https://github.com/XingChenRS/qc-hawi-customloader): the stock LinuxLoader in `android_esp` is kept, and only `AvbSlotVerify` is patched in memory. The on-disk loader is never replaced, which keeps the QTVM/TrustedVM verification chain (face unlock) intact.
+本项目基于 [cvhhji/gbl_root_hawi](https://github.com/cvhhji/gbl_root_hawi)（作者 zaomi）改造，启动链采用 [XingChenRS/qc-hawi-customloader](https://github.com/XingChenRS/qc-hawi-customloader) 的 **MemPatchDrv 内存补丁方案**：保留原厂 `android_esp` 中的 LinuxLoader，只在内存中修补 `AvbSlotVerify`，不再替换原厂加载器，从而保持 QTVM/TrustedVM 认证链完整（人脸解锁可用）
 
 ```text
-Stock UEFI + patched current-slot UefiSecApp (SecureBoot=0, BootNext=Boot7777)
-  -> qmcs:/EFI/Boot/BootMenu.efi (silent 1 s)
-       -> qmcs:/efisp/MemPatchDrv.efi (resident)
-       -> returns EFI_WARN_STALE_DATA
-  -> stock LinuxLoader in android_esp (AvbSlotVerify patched in memory by MemPatchDrv)
+原厂 UEFI + 修补后的本槽 UefiSecApp（SecureBoot=0，BootNext=Boot7777）
+  -> qmcs:/EFI/Boot/BootMenu.efi（静默 1 秒）
+       -> qmcs:/efisp/MemPatchDrv.efi（驻留内存）
+       -> 返回 EFI_WARN_STALE_DATA
+  -> android_esp 原厂 LinuxLoader（内存中被 MemPatchDrv 修补 AvbSlotVerify）
   -> Android
 ```
 
-Holding volume-down at boot makes BootMenu enter the `bds.efi` menu and Superfastboot after installing the resident driver. Hawi does not downgrade ABL.
+开机按住音量下时，BootMenu 在加载驻留驱动后进入 `bds.efi` 菜单与 Superfastboot Hawi 不降级 ABL
 
-## Differences from upstream
 
-- **Boot chain**: the old BDS + custom `boot.efi` replacement is gone. The stock LinuxLoader in `android_esp` stays untouched; `persist/efisp/boot.efi` is only a copy of the stock loader extracted from the target slot's `android_esp` for the volume-down `bds.efi` menu.
-- **Toolkits**: `toolkit_android` and `toolkit_windows` no longer ship `patch_abl` and no longer patch LinuxLoader. `qmcs.img` receives `EFI/Boot/BootMenu.efi`, `EFI/Boot/bds.efi` and `efisp/MemPatchDrv.efi`.
-- **CI**: builds only `magisk_module`, `toolkit_android` and `toolkit_windows`, verifies the unpacked output, then uploads artifacts.
-- **Module scripts**: `customize.sh`, `bl_flasher.sh` and `first_stage.sh` follow upstream `gbl_root_hawi@e632a3d`; only the module ID is changed to `qchawi`.
-- `targets/toolkit_linux` is still on the legacy chain (`patch_abl`, writes only `bds.efi`), is not built by CI, and is not recommended.
+## 适用范围
 
-## Compatibility
+按芯片平台识别 `SM8950`、`SM8975`，不限制设备型号 设备需要 root、兼容的 UefiSecApp 与加载器，以及已挂载的 `qmcs` 和 `persist` 请尽量解锁 BL 使用；内核中的 Baseband Guard 可能阻止写入 
 
-Platform detection accepts `SM8950` and `SM8975`, without a model whitelist. Root, compatible UefiSecApp and loader images, and mounted `qmcs` and `persist` filesystems are required. An unlocked bootloader is recommended. Baseband Guard in the kernel can block writes.
+同芯片不代表所有固件都兼容 工具会检查输入特征、分区和 qmcs 的文件系统几何；无法确认时停止处理 小米等其他品牌跳过一加专用加载器警告补丁，vendor_boot 修补仍仅限一加 
 
-A matching SoC alone does not establish firmware compatibility. Image features, partitions, and qmcs geometry are checked before writes. OnePlus-specific warning patches are optional on other brands, including Xiaomi. The vendor_boot patch remains OnePlus-only.
+## 下载
 
-## Downloads
+打开 [Build CI](https://github.com/zeroedx/qc-hawi/actions/workflows/build.yml) 最新一次成功运行，在页面底部 **Artifacts** 下载：
 
-This repository does not publish Releases; artifacts are built by GitHub Actions. Open the latest successful run of [Build CI](https://github.com/zeroedx/qc-hawi/actions/workflows/build.yml) and download from the **Artifacts** section:
-
-| Asset | Use |
+| 文件 | 用途 |
 | --- | --- |
-| `magisk_module.zip` | Module and WebUI for KernelSU, Magisk, or APatch |
-| `toolkit_android.zip` | Standalone Android arm64 tools |
-| `toolkit_windows.zip` | Windows image tools |
+| `magisk_module.zip` | KernelSU、Magisk、APatch 模块及 WebUI |
+| `toolkit_android.zip` | Android arm64 独立工具包 |
+| `toolkit_windows.zip` | Windows 一键镜像修补 |
 
-## Module installation
+## 模块安装
 
-The module asks for a language, optional first-stage and vendor_boot patches, then an installation mode.
+模块安装时依次选择语言、first-stage、vendor_boot，再选择是否首次部署 
 
-- **First deployment**: patches the **current slot's own UefiSecApp** (pointing at `qmcs:\EFI\Boot\BootMenu.efi`), writes `BootMenu.efi`, `bds.efi` and `MemPatchDrv.efi` into qmcs, and extracts the stock LinuxLoader from that slot's `android_esp` as `persist/efisp/boot.efi`.
-- **Module-only update**: keeps existing boot files.
-- The module does not retain partition-image backups. Uninstalling it removes the management files only; deployed boot files stay in place.
+- **首次部署**：处理**当前槽自身的 UefiSecApp**（指向 `qmcs:\EFI\Boot\BootMenu.efi`），将 `BootMenu.efi`、`bds.efi` 与 `MemPatchDrv.efi` 写入 qmcs，并从该槽 `android_esp` 提取原厂 LinuxLoader 作为 `persist/efisp/boot.efi` 
+- **仅更新模块**：保留现有启动文件 
+- 模块不保存分区镜像备份 卸载模块只移除管理程序，已部署的启动内容仍保留 
 
-## OTA and partition patches
+## OTA 与分区修补
 
-The first-stage patch changes initial mount verification in `init_boot`, allowing modified checked partitions to be mounted. It supports stock `init` and root's saved `init.real`, preserving the rest of the ramdisk. The vendor_boot patch changes how `oplus_secure_guard_new` is loaded and is **for OnePlus devices only**. Both patches are optional.
+first-stage 修补 `init_boot` 中 Android 首次挂载阶段的校验，使修改过、受校验的分区也能挂载 支持官方 `init` 和 root 保存的 `init.real`，保留其余 ramdisk vendor_boot 修补用于处理 `oplus_secure_guard_new`，**仅限一加设备使用** 两项均可单独选择 
 
-After an OTA and before rebooting, process the other slot: write the current slot's patched UefiSecApp into the target slot (the target keeps using the current slot's patch) and copy the stock LinuxLoader from the target slot's `android_esp` into `persist/efisp/boot.efi`. Slot A targets B; B targets A. Update qmcs is enabled by default; select first-stage and vendor_boot if needed for the new firmware. Writes are verified by readback.
+OTA 安装完成、重启前处理另一槽：把当前槽已修补的 UefiSecApp 写入目标槽（目标槽继续使用当前槽的修补结果），并从目标槽 `android_esp` 提取原厂 LinuxLoader 更新 `persist/efisp/boot.efi` 当前 A 对应目标 B，当前 B 对应目标 A "更新 qmcs"默认开启；first-stage、vendor_boot 按本次需要勾选 写入后读回校验 
 
-## Image tools
+## 一键修补工具
 
-Put images from the same device and firmware in the toolkit's `images/` directory:
+把同一设备、同一固件的镜像放入工具包的 `images/`：
 
 ```text
 images/
@@ -66,14 +59,14 @@ images/
   qmcs.img
 ```
 
-Double-click `build.bat` on Windows; on Android, run `sh build.sh` from a terminal or a file manager that supports scripts. Each available input is processed; missing inputs are skipped. Loader inputs are tried in this order: `android_esp.img`, `abl.img`, `LinuxLoader.efi`.
+Windows 双击 `build.bat`；Android 用支持脚本的文件管理器或终端执行 `sh build.sh` **有哪个镜像就处理哪个，没有就跳过** 加载器输入按 `android_esp.img`、`abl.img`、`LinuxLoader.efi` 的顺序查找 
 
-Output:
+输出：
 
 ```text
-uefisecapp.img          # patched UefiSecApp
-qmcs.img                # BootMenu.efi / bds.efi / MemPatchDrv.efi written in
-efisp/boot.efi          # stock LinuxLoader
+uefisecapp.img          # 已修补的 UefiSecApp
+qmcs.img                # 已写入 BootMenu.efi / bds.efi / MemPatchDrv.efi
+efisp/boot.efi          # 原厂 LinuxLoader
 efisp/settings.fat
 qmcs/
   EFI/Boot/BootMenu.efi
@@ -81,26 +74,26 @@ qmcs/
   efisp/MemPatchDrv.efi
 ```
 
-`qmcs.img` keeps existing non-boot files; the LinuxLoader is no longer patched. Repeated runs preserve existing menu settings. Toolkits only generate files; use the module to update mounted phone filesystems.
+`qmcs.img` 会保留原有非启动文件；不再修补 LinuxLoader 重复执行保留已有菜单设置 工具包只生成文件，手机上自动更新已挂载目录请使用模块 
 
-## Boot menu and files
+## 启动菜单与文件位置
 
-The menu clears the input queue after partition discovery and checks Volume Up for two seconds. Use volume keys to select and the power key to confirm. Android Tools includes Reboot Tools, BL Tools, and ARB Tools; Return at the bottom of Superfastboot goes back to the menu.
+分区枚举后清空输入队列，检测音量上键 2 秒 菜单用音量键选择、电源键确认 Android Tools 中提供 Reboot Tools、BL Tools、ARB Tools；Superfastboot 最下面的"返回"直接回到菜单 
 
-| File | Location |
+| 内容 | 位置 |
 | --- | --- |
-| Launcher | `/mnt/vendor/qmcs/EFI/Boot/BootMenu.efi` |
-| Resident driver | `/mnt/vendor/qmcs/efisp/MemPatchDrv.efi` |
-| BDS menu (volume-down) | `/mnt/vendor/qmcs/EFI/Boot/bds.efi` |
-| Stock Android loader | `/mnt/vendor/persist/efisp/boot.efi` |
-| Previous-loader entry | `persist/efisp/boot_backup.efi`, retained when replacing different content |
-| Entries and tools | `persist/efisp/BOOTENTRIES`, `persist/efisp/tools/` |
-| Menu settings | `persist/efisp/settings.fat` |
-| Module log | `tmp/flash.log` inside the module |
+| 启动器 | `/mnt/vendor/qmcs/EFI/Boot/BootMenu.efi` |
+| 驻留驱动 | `/mnt/vendor/qmcs/efisp/MemPatchDrv.efi` |
+| BDS 菜单（音量下） | `/mnt/vendor/qmcs/EFI/Boot/bds.efi` |
+| 原厂 Android 加载器 | `/mnt/vendor/persist/efisp/boot.efi` |
+| 旧加载器回退项 | `persist/efisp/boot_backup.efi`，替换内容时保留 |
+| 启动项与工具 | `persist/efisp/BOOTENTRIES`、`persist/efisp/tools/` |
+| 菜单设置 | `persist/efisp/settings.fat` |
+| 模块日志 | 模块目录的 `tmp/flash.log` |
 
-## Building
+## 从源码构建
 
-Use Linux with GCC, Clang, LLD, LLVM, Make, ZIP, Python 3, `uuid-dev`, `liblzma-dev`, and `libssl-dev`. Windows targets require MinGW-w64; Android targets require the NDK; the Rust target requires `aarch64-unknown-uefi`.
+使用 Linux，安装 GCC、Clang、LLD、LLVM、Make、ZIP、Python 3、`uuid-dev`、`liblzma-dev` 和 `libssl-dev` Windows 目标需要 MinGW-w64；Android 目标需要 NDK；Rust 目标需要 `aarch64-unknown-uefi` 
 
 ```sh
 export NDK_PATH=/path/to/android-ndk
@@ -112,10 +105,9 @@ make target_toolkit_android
 make target_toolkit_windows
 ```
 
-This is the same flow used by CI; see [`.github/workflows/build.yml`](.github/workflows/build.yml).
 
-## Sources and license
+## 来源与许可
 
-- Baseline: [cvhhji/gbl_root_hawi](https://github.com/cvhhji/gbl_root_hawi) (`e632a3d`, by zaomi), originally derived from [cvhhji/gbl_root_canoe](https://github.com/cvhhji/gbl_root_canoe).
-- Boot chain reference: [XingChenRS/qc-hawi-customloader](https://github.com/XingChenRS/qc-hawi-customloader).
-- See [NOTICE.md](NOTICE.md), [Contributors.md](Contributors.md) and [LICENSE](LICENSE).
+- 基线：[cvhhji/gbl_root_hawi](https://github.com/cvhhji/gbl_root_hawi)（`e632a3d`，作者 zaomi），更早源自 [cvhhji/gbl_root_canoe](https://github.com/cvhhji/gbl_root_canoe) 
+- 启动链参考：[XingChenRS/qc-hawi-customloader](https://github.com/XingChenRS/qc-hawi-customloader) 
+- 详见 [NOTICE.md](NOTICE.md)、[Contributors.md](Contributors.md) 与 [LICENSE](LICENSE) 
