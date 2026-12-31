@@ -848,9 +848,10 @@ const HAWI_PROFILE: [(usize, u32, u32); 9] = [
     (0x2A808, 0x912B_D529, 0x910F_C529),
 ];
 
-// Newer Hawi vendor loader profile (1,093,632-byte LinuxLoader, e.g. M261DB
-// HyperOS). Same goal as the 806,912-byte profile: force the verified-boot state
-// reported to Android and KeyMaster. Sites:
+// Newer Hawi vendor loader profile (1,093,632-byte LinuxLoader, sha256
+// ff7509be..., e.g. M261DB HyperOS 4.0.8). Same goal as the 806,912-byte
+// profile: force the verified-boot state reported to Android and KeyMaster.
+// Sites:
 //   0x23738  unlocked branch sets state 1 (orange) -> set state 0 (green)
 //   0x23850  KeyMaster RotAndBootState "unlocked" byte -> 0
 //   0x24050  KeyMaster boot state uses unlock flag (1/2) -> force locked (1)
@@ -873,6 +874,32 @@ const HAWI_V2_GUARDS: [(usize, u32); 7] = [
     (0x28214, 0x9000_022A), // adrp x10, "locked"
     (0x28218, 0x9106_BD4A), // add x10, x10, #0x1af
     (0x2822C, 0x9A89_0142), // csel x2, x10, x9, eq
+];
+
+// Second 1,093,632-byte build (sha256 9b40d86e...): same size and same logic as
+// V2, with the relevant blocks shifted (state site +0x50, vbmeta sites +0x104).
+// The string offsets also moved ("unlocked" 0x7bf32, "locked" 0x6c2bd), so the
+// two ADRP/ADD pointers get build-specific encodings. Context guards below
+// select this profile when the V2 guards do not match.
+//   0x23788  unlocked branch sets state 1 -> 0
+//   0x238a0  KeyMaster RotAndBootState "unlocked" byte -> 0
+//   0x240a0  KeyMaster boot state uses unlock flag (1/2) -> force locked (1)
+//   0x28310/0x28314  "unlocked" pointer for vbmeta.device_state -> "locked"
+const HAWI_V3_PROFILE: [(usize, u32, u32); 5] = [
+    (0x23788, 0x5280_0028, 0x5280_0008),
+    (0x238A0, 0x3900_C3F5, 0x3900_C3FF),
+    (0x240A0, 0x397F_F508, 0x5280_0008),
+    (0x28310, 0xF000_0289, 0x9000_0229),
+    (0x28314, 0x913C_C929, 0x910A_F529),
+];
+const HAWI_V3_GUARDS: [(usize, u32); 7] = [
+    (0x23784, 0x3400_0075), // cbz w21, ...
+    (0x2378C, 0x1400_0006), // b ...
+    (0x2408C, 0xF000_0568), // adrp x8, global unlock byte
+    (0x240A4, 0x7100_011F), // cmp w8, #0
+    (0x28318, 0x9000_022A), // adrp x10, "locked"
+    (0x2831C, 0x910A_F54A), // add x10, x10, #0x2bd
+    (0x28330, 0x9A89_0142), // csel x2, x10, x9, eq
 ];
 
 unsafe fn apply_profile_words(
@@ -909,6 +936,21 @@ unsafe fn apply_profile_words(
     ("OK", changed)
 }
 
+unsafe fn guards_hold(
+    base: usize,
+    size: usize,
+    guards: &[(usize, u32)],
+) -> Result<bool, &'static str> {
+    for &(rva, expected) in guards {
+        match unsafe { peek_u32_rva(base, size, rva) } {
+            Some(word) if word == expected => {}
+            Some(_) => return Ok(false),
+            None => return Err("PROFILE_OOB"),
+        }
+    }
+    Ok(true)
+}
+
 unsafe fn apply_known_profile(
     bt: *mut RawBootServices,
     base: usize,
@@ -918,14 +960,19 @@ unsafe fn apply_known_profile(
         return unsafe { apply_profile_words(bt, base, size, &HAWI_PROFILE) };
     }
     if size == HAWI_V2_LOADER_SIZE {
-        for (rva, expected) in HAWI_V2_GUARDS {
-            match unsafe { peek_u32_rva(base, size, rva) } {
-                Some(word) if word == expected => {}
-                Some(_) => return ("PROFILE_MISMATCH", 0),
-                None => return ("PROFILE_OOB", 0),
+        for (guards, profile) in [
+            (&HAWI_V2_GUARDS[..], &HAWI_V2_PROFILE[..]),
+            (&HAWI_V3_GUARDS[..], &HAWI_V3_PROFILE[..]),
+        ] {
+            match unsafe { guards_hold(base, size, guards) } {
+                Ok(true) => {
+                    return unsafe { apply_profile_words(bt, base, size, profile) };
+                }
+                Ok(false) => {}
+                Err(e) => return (e, 0),
             }
         }
-        return unsafe { apply_profile_words(bt, base, size, &HAWI_V2_PROFILE) };
+        return ("PROFILE_MISMATCH", 0);
     }
     ("PROFILE_NA", 0)
 }

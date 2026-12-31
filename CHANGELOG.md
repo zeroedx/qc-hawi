@@ -1,5 +1,8 @@
 # 更新日志
 
+## 2.2
+- MemPatchDrv 为另一版 1,093,632 字节原厂 LinuxLoader（sha256 `9b40d86e...`）新增锁状态 profile：两版同尺寸 loader 通过各自的上下文 guard 区分，自动匹配对应补丁点。
+
 ## 2.1
 - MemPatchDrv 新增对 1,093,632 字节原厂 LinuxLoader 的锁状态补丁（如 M261DB / HyperOS 4.0.8），按 loader 尺寸分派 profile 并校验上下文指令，修复该类机型 `profile=PROFILE_NA`、伪回锁不生效的问题。
 - 修复安装脚本切换语言时把模块名称改回「伪回锁」、简介改回旧文案的问题，保持模块名称与简介为 QC-Hawi 的设定。
